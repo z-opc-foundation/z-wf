@@ -223,8 +223,6 @@
             <artifactId>h2</artifactId>
         </dependency>
 
-        <!-- 2026-10-30 SB3 火车：knife4j-jakarta 与本模块 SB2.7.12 运行时悬留不相容，且源码零引用 —— 摘除，待 reparent 后按新地板补 swagger 面 -->
-
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-log4j2</artifactId>

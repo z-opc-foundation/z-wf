@@ -40,12 +40,6 @@
             <optional>true</optional>
         </dependency>
 
-        <dependency>
-            <groupId>io.swagger.core.v3</groupId>
-            <artifactId>swagger-annotations</artifactId>
-            <scope>provided</scope>
-        </dependency>
-
         <!-- lombok 已移除：本模块零 lombok import（VO 全是手写 getter/setter），
              留着只会让 IDE 提示一堆不存在的生成方法。 -->
 

@@ -9,8 +9,6 @@ import com.zifang.z.wf.core.definition.dmn.WfDmnHitPolicy;
 import com.zifang.z.wf.core.engine.dmn.WfDmnDecisionResult;
 import com.zifang.z.wf.core.service.WfDecisionService;
 import com.zifang.z.wf.core.service.WfEngineException;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -45,14 +43,12 @@ import java.util.Map;
  */
 @RestController
 @RequestMapping("/api/wf/decisions")
-@Tag(name = "014_DMN 决策表")
 public class WfDecisionController {
 
     @Resource
     private WfDecisionService decisionService;
 
     @PostMapping("/deploy")
-    @Operation(summary = "001_部署 DMN XML（一个文件里的多个 decision 全部部署，返回各自的 key 与版本）")
     @BizApi(summary = "deploy", description = "", tags = { "z-wf" })
     public Result<Map<String, Object>> deploy(@RequestBody @BizParam(name = "request", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.BODY) DeployRequest request) {
         if (request == null || request.getDmnXml() == null || request.getDmnXml().trim().isEmpty()) {
@@ -73,14 +69,12 @@ public class WfDecisionController {
     }
 
     @GetMapping("/{key}")
-    @Operation(summary = "002_取某个 key 的最新版本")
     @BizApi(summary = "latest", description = "", tags = { "z-wf" })
     public Result<Map<String, Object>> latest(@PathVariable @BizParam(name = "key", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.PATH) String key) {
         return Result.success(toView(require(key)));
     }
 
     @GetMapping("/{key}/versions")
-    @Operation(summary = "003_列某个 key 的所有版本（新版本在前）")
     @BizApi(summary = "versions", description = "", tags = { "z-wf" })
     public Result<Map<String, Object>> versions(@PathVariable @BizParam(name = "key", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.PATH) String key) {
         List<WfDmnDecision> found = decisionService.findDecisionsByKey(key);
@@ -98,7 +92,6 @@ public class WfDecisionController {
     }
 
     @GetMapping("/{key}/versions/{version}")
-    @Operation(summary = "004_取指定版本")
     @BizApi(summary = "version", description = "", tags = { "z-wf" })
     public Result<Map<String, Object>> version(@PathVariable @BizParam(name = "key", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.PATH) String key,
                                                 @PathVariable @BizParam(name = "version", type = BizField.FieldType.INTEGER, description = "", position = BizParam.Position.PATH) int version) {
@@ -110,7 +103,6 @@ public class WfDecisionController {
     }
 
     @PostMapping("/{key}/evaluate")
-    @Operation(summary = "005_求值：给一组变量，拿到决策结论")
     @BizApi(summary = "evaluate", description = "", tags = { "z-wf" })
     public Result<Map<String, Object>> evaluate(@PathVariable @BizParam(name = "key", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.PATH) String key,
                                                  @RequestBody @BizParam(name = "request", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.BODY) EvaluateRequest request) {
@@ -120,7 +112,6 @@ public class WfDecisionController {
     }
 
     @DeleteMapping("/{key}/versions/{version}")
-    @Operation(summary = "006_删掉指定版本（不存在就报错，不静默返回成功）")
     @BizApi(summary = "delete", description = "", tags = { "z-wf" })
     public Result<Void> delete(@PathVariable @BizParam(name = "key", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.PATH) String key, @PathVariable @BizParam(name = "version", type = BizField.FieldType.INTEGER, description = "", position = BizParam.Position.PATH) int version) {
         if (!decisionService.deleteDecision(key, version)) {

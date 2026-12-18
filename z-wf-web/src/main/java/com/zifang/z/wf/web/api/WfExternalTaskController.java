@@ -7,8 +7,6 @@ import com.zifang.z.meta.api.annotation.BizParam;
 import com.zifang.z.wf.core.model.WfProcessInstance;
 import com.zifang.z.wf.core.service.WfExternalTaskService;
 import com.zifang.z.wf.core.view.WfExternalTaskView;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -37,14 +35,12 @@ import java.util.Map;
  */
 @RestController
 @RequestMapping("/api/wf/external-tasks")
-@Tag(name = "006_外部任务")
 public class WfExternalTaskController {
 
     @Resource
     private WfExternalTaskService externalTaskService;
 
     @PostMapping("/fetch")
-    @Operation(summary = "001_按主题领活（原子选出+上锁，租约制）")
     @BizApi(summary = "fetch", description = "", tags = { "z-wf" })
     public Result<List<WfExternalTaskView>> fetch(@RequestBody @BizParam(name = "request", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.BODY) FetchRequest request) {
         if (request == null) {
@@ -56,7 +52,6 @@ public class WfExternalTaskController {
     }
 
     @PostMapping("/{taskId}/complete")
-    @Operation(summary = "002_交差：把外部结果交给流程，token 继续往下走")
     @BizApi(summary = "complete", description = "", tags = { "z-wf" })
     public Result<Map<String, Object>> complete(@PathVariable @BizParam(name = "taskId", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.PATH) String taskId,
                                                 @RequestBody @BizParam(name = "request", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.BODY) CompleteRequest request) {
@@ -69,7 +64,6 @@ public class WfExternalTaskController {
     }
 
     @PostMapping("/{taskId}/fail")
-    @Operation(summary = "003_报失败：解锁并扣重试（失败多半是瞬时的，不解锁等于永久卡死）")
     @BizApi(summary = "fail", description = "", tags = { "z-wf" })
     public Result<Void> fail(@PathVariable @BizParam(name = "taskId", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.PATH) String taskId, @RequestBody @BizParam(name = "request", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.BODY) FailRequest request) {
         if (request == null) {
@@ -81,8 +75,6 @@ public class WfExternalTaskController {
     }
 
     @PostMapping("/{taskId}/bpmn-error")
-    @Operation(summary = "004_报错交回：报一个带错误码的业务错误，流程走错误边界"
-            + "（与 fail 的区别是「确定失败」对「再试一次」）")
     @BizApi(summary = "bpmnError", description = "", tags = { "z-wf" })
     public Result<Map<String, Object>> bpmnError(@PathVariable @BizParam(name = "taskId", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.PATH) String taskId,
                                                  @RequestBody @BizParam(name = "request", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.BODY) BpmnErrorRequest request) {
@@ -96,7 +88,6 @@ public class WfExternalTaskController {
     }
 
     @PostMapping("/{taskId}/release")
-    @Operation(summary = "005_主动释放：解锁但不扣重试（如部署回滚、认错 topic）")
     @BizApi(summary = "release", description = "", tags = { "z-wf" })
     public Result<Void> release(@PathVariable @BizParam(name = "taskId", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.PATH) String taskId, @RequestParam @BizParam(name = "workerId", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.QUERY) String workerId) {
         externalTaskService.release(taskId, workerId);
@@ -104,7 +95,6 @@ public class WfExternalTaskController {
     }
 
     @GetMapping
-    @Operation(summary = "006_查外部任务（管理端/排障）")
     @BizApi(summary = "list", description = "", tags = { "z-wf" })
     public Result<List<WfExternalTaskView>> list(@RequestParam(required = false) @BizParam(name = "topic", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.QUERY) String topic,
                                                  @RequestParam(required = false)
@@ -115,14 +105,12 @@ public class WfExternalTaskController {
     }
 
     @GetMapping("/count")
-    @Operation(summary = "007_某主题积压了多少活")
     @BizApi(summary = "count", description = "", tags = { "z-wf" })
     public Result<Long> count(@RequestParam(required = false) @BizParam(name = "topic", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.QUERY) String topic) {
         return Result.success(externalTaskService.countTasks(topic));
     }
 
     @GetMapping("/locked")
-    @Operation(summary = "008_某个 worker 当前锁着哪些活")
     @BizApi(summary = "locked", description = "", tags = { "z-wf" })
     public Result<List<WfExternalTaskView>> locked(@RequestParam @BizParam(name = "workerId", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.QUERY) String workerId,
                                                    @RequestParam(required = false)

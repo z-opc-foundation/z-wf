@@ -8,8 +8,6 @@ import com.zifang.z.wf.core.model.WfExecution;
 import com.zifang.z.wf.core.persistence.WfExecutionQuery;
 import com.zifang.z.wf.core.service.WfEngineException;
 import com.zifang.z.wf.core.service.WfExecutionQueryService;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -42,14 +40,12 @@ import java.util.Map;
  */
 @RestController
 @RequestMapping("/api/wf/executions")
-@Tag(name = "011_令牌查询")
 public class WfExecutionController {
 
     @Resource
     private WfExecutionQueryService executionQueryService;
 
     @GetMapping
-    @Operation(summary = "001_查令牌：按流程实例 / 节点 / 状态 / 变量查它停在哪")
     @BizApi(summary = "list", description = "", tags = { "z-wf" })
     public Result<Map<String, Object>> list(@RequestParam(required = false) @BizParam(name = "processInstanceId", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.QUERY) String processInstanceId,
                                             @RequestParam(required = false)
@@ -88,7 +84,6 @@ public class WfExecutionController {
     }
 
     @GetMapping("/count")
-    @Operation(summary = "002_只取总数：接监控打点用，比拉全量列表便宜得多")
     @BizApi(summary = "count", description = "", tags = { "z-wf" })
     public Result<Map<String, Object>> count(@RequestParam(required = false) @BizParam(name = "processInstanceId", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.QUERY) String processInstanceId,
                                              @RequestParam(required = false)

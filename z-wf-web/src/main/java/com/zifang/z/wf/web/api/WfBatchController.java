@@ -13,8 +13,6 @@ import com.zifang.z.wf.core.service.WfBatchService;
 import com.zifang.z.wf.core.service.WfEngineException;
 import com.zifang.z.wf.core.view.WfBatchView;
 import com.zifang.z.wf.web.dto.WfRequests;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -49,14 +47,12 @@ import java.util.Map;
  */
 @RestController
 @RequestMapping("/api/wf/batches")
-@Tag(name = "020_批量操作")
 public class WfBatchController {
 
     @Resource
     private WfBatchService batchService;
 
     @GetMapping
-    @Operation(summary = "001_列批次（可按类型 / 状态 / 是否挂起 / 创建人筛）")
     @BizApi(summary = "list", description = "", tags = { "z-wf" })
     public Result<Map<String, Object>> list(@RequestParam(required = false) @BizParam(name = "batchType", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.QUERY) String batchType,
                                             @RequestParam(required = false)
@@ -87,7 +83,6 @@ public class WfBatchController {
     }
 
     @GetMapping("/{batchId}")
-    @Operation(summary = "002_取一个批次")
     @BizApi(summary = "get", description = "", tags = { "z-wf" })
     public Result<WfBatchView> get(@PathVariable @BizParam(name = "batchId", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.PATH) String batchId) {
         return Result.success(toView(requireBatch(batchId)));
@@ -99,7 +94,6 @@ public class WfBatchController {
      * <p>只数不落，所以可以随便调。
      */
     @GetMapping("/{batchId}/count")
-    @Operation(summary = "003_看这批会命中多少个目标（只数，不改任何东西）")
     @BizApi(summary = "count", description = "执行前的那一眼 ：现在跑这批会命中多少个目标。 只数不落，所以可以随便调。", tags = { "z-wf" })
     public Result<Map<String, Object>> count(@PathVariable @BizParam(name = "batchId", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.PATH) String batchId) {
         requireBatch(batchId);
@@ -109,7 +103,6 @@ public class WfBatchController {
     }
 
     @GetMapping("/{batchId}/elements")
-    @Operation(summary = "004_看这批处理了哪些目标（failedOnly=true 时只看失败的）")
     @BizApi(summary = "elements", description = "", tags = { "z-wf" })
     public Result<WfBatchView.WfBatchElementList> elements(
             @PathVariable @BizParam(name = "batchId", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.PATH) String batchId,
@@ -131,7 +124,6 @@ public class WfBatchController {
     }
 
     @PostMapping
-    @Operation(summary = "005_创建批次（**什么都不改**，只是把「改哪些」「改什么」记下来）")
     @BizApi(summary = "create", description = "", tags = { "z-wf" })
     public Result<WfBatchView> create(@RequestBody @BizParam(name = "request", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.BODY) WfRequests.BatchOperation request) {
         if (request == null) {
@@ -144,7 +136,6 @@ public class WfBatchController {
     }
 
     @PostMapping("/{batchId}/execute")
-    @Operation(summary = "006_执行批次（逐个目标独立成败；批次不做二次执行）")
     @BizApi(summary = "execute", description = "", tags = { "z-wf" })
     public Result<WfBatchView> execute(@PathVariable @BizParam(name = "batchId", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.PATH) String batchId,
                                         @RequestParam(required = false)
@@ -154,7 +145,6 @@ public class WfBatchController {
     }
 
     @PostMapping("/{batchId}/suspend")
-    @Operation(summary = "007_挂起批次（只对还没执行的批次有效）")
     @BizApi(summary = "suspend", description = "", tags = { "z-wf" })
     public Result<WfBatchView> suspend(@PathVariable @BizParam(name = "batchId", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.PATH) String batchId,
                                        @RequestParam(required = false)
@@ -163,7 +153,6 @@ public class WfBatchController {
     }
 
     @PostMapping("/{batchId}/activate")
-    @Operation(summary = "008_激活批次")
     @BizApi(summary = "activate", description = "", tags = { "z-wf" })
     public Result<WfBatchView> activate(@PathVariable @BizParam(name = "batchId", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.PATH) String batchId,
                                         @RequestParam(required = false)
@@ -172,7 +161,6 @@ public class WfBatchController {
     }
 
     @DeleteMapping("/{batchId}")
-    @Operation(summary = "009_删批次（连带删掉它的全部明细）")
     @BizApi(summary = "delete", description = "", tags = { "z-wf" })
     public Result<Void> delete(@PathVariable @BizParam(name = "batchId", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.PATH) String batchId) {
         if (!batchService.deleteBatch(batchId)) {

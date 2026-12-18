@@ -14,8 +14,6 @@ import com.zifang.z.wf.core.definition.WfNode;
 import com.zifang.z.wf.core.service.WfRepositoryService;
 import com.zifang.z.wf.core.view.WfDiagramInfo;
 import com.zifang.z.wf.core.view.WfShape;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -47,7 +45,6 @@ import java.util.Map;
  */
 @RestController
 @RequestMapping("/api/approval-center/processes/model")
-@Tag(name = "01x_流程设计（兼容 z-camuda ProcessModelController）")
 public class WfModelCompatController {
 
     @Resource
@@ -65,7 +62,6 @@ public class WfModelCompatController {
      *     source ∈ designed / definition / empty
      */
     @GetMapping("/graph")
-    @Operation(summary = "011_获取流程设计稿")
     @BizApi(summary = "取某个流程 key 的最新设计稿 (LogicFlow 图数据)", description = "取某个流程 key 的最新设计稿 (LogicFlow 图数据)。 没有设计稿但已有流程定义时，把定义结构转回 LogicFlow 图（坐标取 BPMN DI，缺坐标时网格兜底），保证设计器总能打开；两者都没有才给骨架图。 source ∈ designed / definition / empty", tags = { "z-wf" })
     public Result<Map<String, Object>> getGraph(@RequestParam @BizParam(name = "processKey", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.QUERY) String processKey) {
         if (processKey == null || processKey.trim().isEmpty()) {
@@ -108,7 +104,6 @@ public class WfModelCompatController {
      * 避免用户画到一半就被拦 —— 与 z-camuda 行为一致。
      */
     @PostMapping("/graph")
-    @Operation(summary = "012_保存流程设计稿")
     @BizApi(summary = "保存设计稿 (LogicFlow 图数据)，同 key 覆盖式", description = "保存设计稿 (LogicFlow 图数据)，同 key 覆盖式。 只做形状自检（非空 / 有节点 / 有 start），语义错误留到部署时才报， 避免用户画到一半就被拦 —— 与 z-camuda 行为一致。", tags = { "z-wf" })
     public Result<String> saveGraph(@RequestBody @BizParam(name = "request", type = BizField.FieldType.JSON, description = "", position = BizParam.Position.BODY) Map<String, String> request) {
         String processKey = trim(request.get("processKey"));
@@ -136,7 +131,6 @@ public class WfModelCompatController {
      * @return {@code {deploymentId, processKey, processDefinitionId, version}}
      */
     @PostMapping("/deploy")
-    @Operation(summary = "013_发布流程")
     @BizApi(summary = "把已保存的设计稿发布为新的流程定义版本", description = "把已保存的设计稿发布为新的流程定义版本。 本引擎原生支持 LogicFlow JSON（{\"logicflow\": {...}}）， 所以不走 BPMN 中转：包装后直接 deployJson，天然产生新版本。", tags = { "z-wf" })
     public Result<Map<String, Object>> deploy(@RequestBody @BizParam(name = "request", type = BizField.FieldType.JSON, description = "{@code {processKey, name}}；name 为空时用流程 key", position = BizParam.Position.BODY) Map<String, String> request) {
         String processKey = trim(request.get("processKey"));
@@ -174,7 +168,6 @@ public class WfModelCompatController {
      * @return {@code {designed:[...], deployedOnly:[...]}}
      */
     @GetMapping("/keys")
-    @Operation(summary = "014_列出可设计的流程")
     @BizApi(summary = "列出「有设计稿」与「已部署但还没有设计稿」的流程 key，各自一份", description = "列出「有设计稿」与「已部署但还没有设计稿」的流程 key，各自一份。", tags = { "z-wf" })
     public Result<Map<String, List<String>>> listKeys() {
         List<String> designed = repositoryService.findDesignedKeys();

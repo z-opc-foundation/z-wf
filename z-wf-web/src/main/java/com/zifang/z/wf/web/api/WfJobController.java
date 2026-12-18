@@ -8,8 +8,6 @@ import com.zifang.z.wf.core.persistence.WfJobQuery;
 import com.zifang.z.wf.core.service.WfJobService;
 import com.zifang.z.wf.web.dto.WfViews;
 import com.zifang.z.wf.web.mapper.WfViewMapper;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -44,7 +42,6 @@ import java.util.Map;
  */
 @RestController
 @RequestMapping("/api/wf/jobs")
-@Tag(name = "013_Job 运维")
 public class WfJobController {
 
     @Resource
@@ -54,7 +51,6 @@ public class WfJobController {
     private WfViewMapper viewMapper;
 
     @PostMapping("/{jobId}/trigger")
-    @Operation(summary = "001_提前触发一条 job（不等它到期）")
     @BizApi(summary = "trigger", description = "", tags = { "z-wf" })
     public Result<Map<String, Object>> trigger(@PathVariable @BizParam(name = "jobId", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.PATH) String jobId,
                                                @RequestParam(required = false)
@@ -71,7 +67,6 @@ public class WfJobController {
     }
 
     @GetMapping
-    @Operation(summary = "002_查 job（管理端/排障）")
     @BizApi(summary = "list", description = "", tags = { "z-wf" })
     public Result<List<WfViews.JobView>> list(@RequestParam(required = false) @BizParam(name = "processInstanceId", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.QUERY) String processInstanceId,
                                               @RequestParam(required = false)
@@ -95,7 +90,6 @@ public class WfJobController {
     }
 
     @GetMapping("/count")
-    @Operation(summary = "003_某类 job 还剩多少条")
     @BizApi(summary = "count", description = "", tags = { "z-wf" })
     public Result<Long> count(@RequestParam(required = false) @BizParam(name = "processInstanceId", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.QUERY) String processInstanceId,
                               @RequestParam(required = false)
@@ -110,7 +104,6 @@ public class WfJobController {
     }
 
     @GetMapping("/exhausted")
-    @Operation(summary = "004_重试耗尽的 job（失败清单）")
     @BizApi(summary = "exhausted", description = "", tags = { "z-wf" })
     public Result<List<WfViews.JobView>> exhausted(@RequestParam(required = false) @BizParam(name = "pageNum", type = BizField.FieldType.INTEGER, description = "", position = BizParam.Position.QUERY) Integer pageNum,
                                                    @RequestParam(required = false)

@@ -116,7 +116,7 @@ class WfWebApiTest {
         assertEquals("leaveProcess", summary.get("processKey"),
                 "processKey 来自所属实例，是 mapper 补的，不是任务表里的列");
         assertEquals(businessKey, summary.get("businessKey"));
-        assertEquals("ASSIGNED", summary.get("status"));
+        assertEquals("assigned", summary.get("status"));
         assertTrue(((Number) summary.get("dueDate")).longValue() > 0,
                 "zifang:dueDate=PT24H 应换算成到期时间并以 epoch-millis 透出");
 
@@ -131,7 +131,7 @@ class WfWebApiTest {
         // 办理：days=5 ⇒ 走总经理
         Map<String, Object> completed = postOk("/api/approval-center/tasks/complete",
                 body("taskId", taskId, "userId", "web-leader", "comment", "同意"));
-        assertEquals("ACTIVE", asMap(completed.get("data")).get("status"));
+        assertEquals("running", asMap(completed.get("data")).get("status"));
 
         // CEO 是 BPMN 里写死的办理人（zifang:assignee="ceo"），不像领导那样由 ${leaderId} 注入
         Map<String, Object> ceoPage = getOk("/api/approval-center/tasks/todo?userId=ceo");
@@ -198,7 +198,7 @@ class WfWebApiTest {
                         "targetGroups", Collections.singletonList("biz-reviewers")));
         Map<String, Object> task = asMap(claimed.get("data"));
         assertEquals("web-biz-1", task.get("assignee"));
-        assertEquals("ASSIGNED", task.get("status"));
+        assertEquals("assigned", task.get("status"));
     }
 
     // ==================== 转办 / 委派 ====================
@@ -261,12 +261,12 @@ class WfWebApiTest {
                 body("processInstanceId", processId, "userId", "ops-admin", "reason", "等资料"));
         Map<String, Object> suspended = getOk(
                 "/api/approval-center/processes/get?processInstanceId=" + processId);
-        assertEquals("SUSPENDED", asMap(suspended.get("data")).get("status"));
+        assertEquals("suspended", asMap(suspended.get("data")).get("status"));
 
         postOk("/api/wf/process/activate", body("processInstanceId", processId));
         Map<String, Object> activated = getOk(
                 "/api/approval-center/processes/get?processInstanceId=" + processId);
-        assertEquals("ACTIVE", asMap(activated.get("data")).get("status"));
+        assertEquals("running", asMap(activated.get("data")).get("status"));
 
         postOk("/api/wf/process/comment?type=comment",
                 body("processInstanceId", processId, "userId", "ops-boss", "content", "已阅"));
@@ -706,7 +706,7 @@ class WfWebApiTest {
         assertNotNull(byMsg, "消息启动应当返回实例 id");
         Map<String, Object> msgInstance = asMap(getOk(
                 "/api/approval-center/processes/get?processInstanceId=" + byMsg).get("data"));
-        assertEquals("ACTIVE", msgInstance.get("status"));
+        assertEquals("running", msgInstance.get("status"));
         assertEquals("WEB-START-" + suffix, msgInstance.get("businessKey"),
                 "业务键要透传到实例上 —— 外部系统回调后拿到的是单号，不给它就没法回查");
         assertEquals("checkOrder", firstOpenTaskNodeOf("purchase-" + suffix, byMsg),
@@ -955,7 +955,7 @@ class WfWebApiTest {
             postOk("/api/approval-center/tasks/complete",
                     body("taskId", record.get("taskId"), "userId", leader, "comment", "同意"));
         }
-        assertEquals("COMPLETED", asMap(getOk(
+        assertEquals("completed", asMap(getOk(
                 "/api/approval-center/processes/get?processInstanceId=" + processId)
                 .get("data")).get("status"),
                 "两条分支都办结后流程应当结束 —— 不结束说明迁移把某条 token 弄丢了");
@@ -1312,7 +1312,7 @@ class WfWebApiTest {
         Map<String, Object> updated = postOk("/api/wf/process/variables",
                 body("processInstanceId", processId, "userId", "var-admin",
                         "values", values));
-        assertEquals("ACTIVE", asMap(updated.get("data")).get("status"));
+        assertEquals("running", asMap(updated.get("data")).get("status"));
 
         Map<String, Object> after = asMap(
                 getOk("/api/wf/process/variables?processInstanceId=" + processId).get("data"));
@@ -1580,7 +1580,7 @@ class WfWebApiTest {
         Map<String, Object> after = asMap(postOk("/api/approval-center/tasks/complete",
                 body("taskId", taskId, "userId", "concurrent-writer", "comment", "改完再批"))
                 .get("data"));
-        assertEquals("ACTIVE", after.get("status"), "冲突后任务应仍可继续推进");
+        assertEquals("running", after.get("status"), "冲突后任务应仍可继续推进");
     }
 
     // ==================== 辅助 ====================
@@ -3030,7 +3030,7 @@ class WfWebApiTest {
         Map<String, Object> done = postOk("/api/approval-center/tasks/complete",
                 body("taskId", records.get(0).get("taskId"), "userId", "web-race-ops",
                         "comment", "办结"));
-        assertEquals("COMPLETED", asMap(done.get("data")).get("status"),
+        assertEquals("completed", asMap(done.get("data")).get("status"),
                 "落选分支没被作废的话实例永远结束不了 —— 这条断言是竞速是否生效的最终判据");
     }
 
@@ -3062,7 +3062,7 @@ class WfWebApiTest {
                 body("messageName", "erpPaid", "variables", vars,
                         "userId", "erp-callback", "comment", "ERP 回执")).get("data"));
 
-        assertEquals("COMPLETED", hit.get("status"),
+        assertEquals("completed", hit.get("status"),
                 "配到的那条应当已经跑完，实际=" + hit.get("status"));
         assertEquals(pidB, hit.get("processInstanceId"),
                 "必须配到 B 单，不能配到 A 单 —— 配错单据是这类端点最贵的故障");
@@ -3170,7 +3170,7 @@ class WfWebApiTest {
         Map<String, Object> hit = asMap(postOk("/api/wf/process/message/correlate",
                 body("messageName", "erpPaid", "businessKey", tag + "-B",
                         "userId", "erp")).get("data"));
-        assertEquals("COMPLETED", hit.get("status"), "按业务键配的那条应当已跑完");
+        assertEquals("completed", hit.get("status"), "按业务键配的那条应当已跑完");
         assertEquals("ACTIVE", instanceStatus(pidA), "A 单必须仍在 ACTIVE");
     }
 

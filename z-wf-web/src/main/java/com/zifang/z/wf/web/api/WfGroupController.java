@@ -7,8 +7,6 @@ import com.zifang.z.meta.api.annotation.BizParam;
 import com.zifang.z.wf.core.definition.WfDefinition;
 import com.zifang.z.wf.core.service.WfRepositoryService;
 import com.zifang.z.wf.web.dto.WfViews;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -32,21 +30,18 @@ import java.util.List;
  */
 @RestController
 @RequestMapping("/api/wf/group")
-@Tag(name = "004_流程分组")
 public class WfGroupController {
 
     @Resource
     private WfRepositoryService repositoryService;
 
     @GetMapping("/list")
-    @Operation(summary = "001_全部分组")
     @BizApi(summary = "list", description = "", tags = { "z-wf" })
     public Result<List<String>> list() {
         return Result.success(repositoryService.getAllCategories());
     }
 
     @GetMapping("/processes")
-    @Operation(summary = "002_分组下的流程")
     @BizApi(summary = "processes", description = "", tags = { "z-wf" })
     public Result<List<WfViews.DefinitionView>> processes(@RequestParam @BizParam(name = "category", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.QUERY) String category) {
         List<WfViews.DefinitionView> result = new ArrayList<>();
@@ -64,7 +59,6 @@ public class WfGroupController {
     }
 
     @GetMapping("/detail")
-    @Operation(summary = "003_流程定义图结构（供设计器/前端渲染）")
     @BizApi(summary = "definitionDetail", description = "", tags = { "z-wf" })
     public Result<WfDefinition> definitionDetail(@RequestParam @BizParam(name = "key", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.QUERY) String key,
                                                  @RequestParam(required = false)

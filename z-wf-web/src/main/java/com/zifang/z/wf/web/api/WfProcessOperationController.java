@@ -19,8 +19,6 @@ import com.zifang.z.wf.core.view.WfActivityInstanceView;
 import com.zifang.z.wf.web.dto.WfRequests;
 import com.zifang.z.wf.web.dto.WfViews;
 import com.zifang.z.wf.web.mapper.WfViewMapper;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -42,7 +40,6 @@ import java.util.Map;
  */
 @RestController
 @RequestMapping("/api/wf/process")
-@Tag(name = "003_流程操作")
 public class WfProcessOperationController {
 
     @Resource
@@ -70,7 +67,6 @@ public class WfProcessOperationController {
     private WfActivityInstanceService activityInstanceService;
 
     @PostMapping("/suspend")
-    @Operation(summary = "001_挂起流程实例")
     @BizApi(summary = "suspend", description = "", tags = { "z-wf" })
     public Result<Void> suspend(@RequestBody @BizParam(name = "request", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.BODY) WfRequests.ProcessOperation request) {
         runtimeService.suspend(request.getProcessInstanceId(), request.getReason());
@@ -78,7 +74,6 @@ public class WfProcessOperationController {
     }
 
     @PostMapping("/activate")
-    @Operation(summary = "002_激活流程实例")
     @BizApi(summary = "activate", description = "", tags = { "z-wf" })
     public Result<Void> activate(@RequestBody @BizParam(name = "request", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.BODY) WfRequests.ProcessOperation request) {
         runtimeService.activate(request.getProcessInstanceId());
@@ -86,7 +81,6 @@ public class WfProcessOperationController {
     }
 
     @PostMapping("/terminate")
-    @Operation(summary = "003_终止流程实例（会作废未完成任务）")
     @BizApi(summary = "terminate", description = "", tags = { "z-wf" })
     public Result<Void> terminate(@RequestBody @BizParam(name = "request", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.BODY) WfRequests.ProcessOperation request) {
         runtimeService.terminate(request.getProcessInstanceId(), request.getReason());
@@ -102,7 +96,6 @@ public class WfProcessOperationController {
      * 反应完全不同，谁先判就决定了这条消息落到哪种语义上。
      */
     @PostMapping("/message")
-    @Operation(summary = "012_投递消息：点对点，可唤醒事件网关分支 / 消息边界 / 接收任务")
     @BizApi(summary = "投递消息（点对点）", description = "投递消息（点对点）。 一个端点同时能叫醒三种等待者：事件网关的分支、消息边界订阅、receiveTask。 顺序由 WfRuntimeService#triggerMessage 定死并在那边写了理由 —— 事件网关是竞速、消息边界是打断、receiveTask 是等着继续，三者对同一条消息的 反应完全不同，谁先判就决定了这条消息落到哪种语义上。", tags = { "z-wf" })
     public Result<WfViews.ProcessInstanceView> deliverMessage(
             @RequestBody @BizParam(name = "request", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.BODY) WfRequests.EventDelivery request) {
@@ -128,7 +121,6 @@ public class WfProcessOperationController {
      * 刻意没有做「correlateAll」。
      */
     @PostMapping("/message/correlate")
-    @Operation(summary = "015_消息关联：不给流程实例 id，按业务键 / 变量由引擎找到那条单")
     @BizApi(summary = "消息关联：<b>不给流程实例 id，由引擎自己找到那条该被唤醒的流程</b>", description = "消息关联： 不给流程实例 id，由引擎自己找到那条该被唤醒的流程 。 与 /message 的区别不是\"多几个可选字段\"，而是 调用方手里有什么 ： /message 要求你已经知道是哪一条流程实例；本端点面向的是 「收到 ERP 回执，发一条 erpDone，按业务键与业务字段去找那条在等它的单」 这种消息驱动集成的常态 —— 那时调用方手里只有业务键，没有任何引擎侧 id。 零匹配与多匹配都报错，且分开说 ：「没有任何流程在等这条消息」 与「有 3 条在等但业务键对不上」是两种完全不同的故障，合并成一句 \"没找到\"会让排查从零开始。多匹配时列出候选，不静默挑一条。 与 /signal 不构成一对 ：唤醒全部的语义只有广播信号一个入口， 刻意没有做「correlateAll」。", tags = { "z-wf" })
     public Result<WfViews.ProcessInstanceView> correlateMessage(
             @RequestBody @BizParam(name = "request", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.BODY) WfRequests.MessageCorrelation request) {
@@ -153,7 +145,6 @@ public class WfProcessOperationController {
      * 这种误用在调用处就暴露出来 —— 那是这类接口最常见的线上事故。
      */
     @PostMapping("/signal")
-    @Operation(summary = "013_广播信号：唤醒全部等待者，可同时推进多个实例")
     @BizApi(summary = "广播信号：叫醒<b>全部</b>等待该信号名的接收者", description = "广播信号：叫醒 全部 等待该信号名的接收者。 与消息分两个端点而不是加一个 boolean 开关，是为了让\"我以为我唤醒了一个\" 这种误用在调用处就暴露出来 —— 那是这类接口最常见的线上事故。", tags = { "z-wf" })
     public Result<List<WfViews.ProcessInstanceView>> broadcastSignal(
             @RequestBody @BizParam(name = "request", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.BODY) WfRequests.EventDelivery request) {
@@ -178,7 +169,6 @@ public class WfProcessOperationController {
      * 必须在网关层限制这个路径的访问。
      */
     @PostMapping("/move")
-    @Operation(summary = "014_实例迁移：把在途流程的 token 挪到指定节点（含等事件/等定时器的单）")
     @BizApi(summary = "实例迁移 —— 把 token 挪到指定节点并从那里继续", description = "实例迁移 —— 把 token 挪到指定节点并从那里继续。 与 /api/wf/tasks/jump 的区别 ：jump 入口是任务， 所以一条正在等消息 / 等信号 / 等定时器 / 等外部 worker 的流程根本跳不动 —— 它没有任务。而\"改流程后把在途的单迁过去\"最常发生在这种单上。 权限提示 ：与 jump / force-complete 同级 —— 它能把任意在途流程挪到任意节点，绕过全部业务规则。若本仓无 z-ctc 统一鉴权， 必须在网关层限制这个路径的访问。", tags = { "z-wf" })
     public Result<WfViews.ProcessInstanceView> move(
             @RequestBody @BizParam(name = "request", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.BODY) WfRequests.InstanceMigration request) {
@@ -199,7 +189,6 @@ public class WfProcessOperationController {
      * 这里只改 name，不碰 businessKey，也不碰实例状态。
      */
     @PostMapping("/name")
-    @Operation(summary = "015_改流程实例名称：name 传 null 表示清空，传空白串报 400")
     @BizApi(summary = "改流程实例名称", description = "改流程实例名称。 与 businessKey 不是一回事：businessKey 是业务方的单号 （对外、要做唯一性、要能被业务系统查回来），name 是给界面看的可读描述。 这里只改 name，不碰 businessKey，也不碰实例状态。", tags = { "z-wf" })
     public Result<WfViews.ProcessInstanceView> setName(
             @RequestBody @BizParam(name = "request", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.BODY) WfRequests.ProcessInstanceName request) {
@@ -212,7 +201,6 @@ public class WfProcessOperationController {
     }
 
     @PostMapping("/comment")
-    @Operation(summary = "004_加签评论")
     @BizApi(summary = "addComment", description = "", tags = { "z-wf" })
     public Result<Map<String, Object>> addComment(@RequestBody @BizParam(name = "request", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.BODY) WfRequests.ProcessOperation request,
                                                  @RequestParam(required = false)
@@ -228,21 +216,18 @@ public class WfProcessOperationController {
     }
 
     @GetMapping("/comments")
-    @Operation(summary = "005_评论列表")
     @BizApi(summary = "comments", description = "", tags = { "z-wf" })
     public Result<List<Map<String, Object>>> comments(@RequestParam @BizParam(name = "processInstanceId", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.QUERY) String processInstanceId) {
         return Result.success(viewMapper.toComments(processInstanceId));
     }
 
     @GetMapping("/trail")
-    @Operation(summary = "006_审批轨迹")
     @BizApi(summary = "trail", description = "", tags = { "z-wf" })
     public Result<List<Map<String, Object>>> trail(@RequestParam @BizParam(name = "processInstanceId", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.QUERY) String processInstanceId) {
         return Result.success(viewMapper.toTrail(processInstanceId));
     }
 
     @GetMapping("/overview")
-    @Operation(summary = "007_流程总览（实例+待办+轨迹+评论+当前等待）")
     @BizApi(summary = "overview", description = "", tags = { "z-wf" })
     public Result<Map<String, Object>> overview(@RequestParam @BizParam(name = "processInstanceId", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.QUERY) String processInstanceId) {
         Map<String, Object> overview = historyService.getProcessOverview(processInstanceId);
@@ -292,7 +277,6 @@ public class WfProcessOperationController {
      * ⇒ <b>这棵树活多久，取决于历史保留多久</b>；实例查不到时这里返回 400 而不是空树。
      */
     @GetMapping("/activity-instance")
-    @Operation(summary = "007a_活动实例树：并发结构 + 每条分支走过的步骤")
     @BizApi(summary = "活动实例树 —— \"这条单现在走到哪了，并发分支在哪，各分支停在哪一步\"", description = "活动实例树 —— \"这条单现在走到哪了，并发分支在哪，各分支停在哪一步\"。 与 GET /trail 是两种切法，不是同一份数据的两种格式。 trail 是 时间序 的事实记录；本树是 结构 。 并行分支一旦跑起来，trail 里的行在时间上交错、看不出谁是谁的分支 —— 而交错的历史行推不出层级，硬推会在并行分支上猜错， 猜出来的层级比扁平轨迹更坏：它看起来可信。 流程结束了也照样返回 ：执行令牌连同 parentId 留在库里， 所以并发结构在结束后仍然可读。但它 不是 独立于历史的一份数据 —— DELETE /api/wf/history/cleanup 会把令牌与历史一起清掉。 ⇒ 这棵树活多久，取决于历史保留多久 ；实例查不到时这里返回 400 而不是空树。", tags = { "z-wf" })
     public Result<WfActivityInstanceView> activityInstance(
             @RequestParam @BizParam(name = "processInstanceId", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.QUERY) String processInstanceId) {
@@ -300,7 +284,6 @@ public class WfProcessOperationController {
     }
 
     @GetMapping("/executions")
-    @Operation(summary = "008_当前执行令牌（排障用）")
     @BizApi(summary = "executions", description = "", tags = { "z-wf" })
     public Result<List<WfViews.ExecutionView>> executions(
             @RequestParam @BizParam(name = "processInstanceId", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.QUERY) String processInstanceId) {
@@ -311,7 +294,6 @@ public class WfProcessOperationController {
     }
 
     @PostMapping("/advance")
-    @Operation(summary = "009_推进流程（外部消息触发 receiveTask）")
     @BizApi(summary = "advance", description = "", tags = { "z-wf" })
     public Result<WfViews.ProcessInstanceView> advance(
             @RequestParam @BizParam(name = "processInstanceId", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.QUERY) String processInstanceId,
@@ -322,14 +304,12 @@ public class WfProcessOperationController {
     }
 
     @GetMapping("/variables")
-    @Operation(summary = "010_读取流程变量")
     @BizApi(summary = "variables", description = "", tags = { "z-wf" })
     public Result<Map<String, Object>> variables(@RequestParam @BizParam(name = "processInstanceId", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.QUERY) String processInstanceId) {
         return Result.success(variableService.getVariables(processInstanceId));
     }
 
     @PostMapping("/variables")
-    @Operation(summary = "011_修改变量（整批只落一次库，并留审计记录）")
     @BizApi(summary = "updateVariables", description = "", tags = { "z-wf" })
     public Result<WfViews.ProcessInstanceView> updateVariables(
             @RequestBody @BizParam(name = "request", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.BODY) WfRequests.VariableOperation request) {
@@ -352,7 +332,6 @@ public class WfProcessOperationController {
     // ==================== 分支级变量 ====================
 
     @GetMapping("/branch-variables")
-    @Operation(summary = "011b_读某条分支的局部变量（不做作用域回退）")
     @BizApi(summary = "branchVariables", description = "", tags = { "z-wf" })
     public Result<Map<String, Object>> branchVariables(@RequestParam @BizParam(name = "taskId", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.QUERY) String taskId) {
         return Result.success(variableService.getVariablesLocal(
@@ -360,7 +339,6 @@ public class WfProcessOperationController {
     }
 
     @PostMapping("/branch-variables")
-    @Operation(summary = "011c_改某条分支的局部变量（并行分支各改各的，不互相污染）")
     @BizApi(summary = "updateBranchVariables", description = "", tags = { "z-wf" })
     public Result<Map<String, Object>> updateBranchVariables(
             @RequestBody @BizParam(name = "request", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.BODY) WfRequests.LocalVariableOperation request) {

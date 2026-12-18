@@ -8,8 +8,6 @@ import com.zifang.z.wf.core.persistence.WfVariableInstanceQuery;
 import com.zifang.z.wf.core.service.WfEngineException;
 import com.zifang.z.wf.core.service.WfVariableQueryService;
 import com.zifang.z.wf.core.view.WfVariableInstanceView;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -48,14 +46,12 @@ import java.util.Map;
  */
 @RestController
 @RequestMapping("/api/wf/variable-instances")
-@Tag(name = "012_变量实例查询")
 public class WfVariableController {
 
     @Resource
     private WfVariableQueryService variableQueryService;
 
     @GetMapping
-    @Operation(summary = "001_查变量实例：每个变量挂在哪一级作用域上、值是多少")
     @BizApi(summary = "list", description = "", tags = { "z-wf" })
     public Result<Map<String, Object>> list(
             @RequestParam(required = false)
@@ -93,7 +89,6 @@ public class WfVariableController {
     }
 
     @GetMapping("/count")
-    @Operation(summary = "002_只取总数：接监控打点用，比拉全量列表便宜得多")
     @BizApi(summary = "count", description = "", tags = { "z-wf" })
     public Result<Map<String, Object>> count(@RequestParam(required = false) @BizParam(name = "processInstanceId", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.QUERY) String processInstanceId,
                                              @RequestParam(required = false)

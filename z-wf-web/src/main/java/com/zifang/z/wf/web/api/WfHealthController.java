@@ -4,8 +4,6 @@ import com.zifang.util.core.meta.Result;
 import com.zifang.z.meta.api.annotation.BizApi;
 import com.zifang.z.wf.core.persistence.WfPersistence;
 import com.zifang.z.wf.core.service.WfRepositoryService;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -25,7 +23,6 @@ import java.util.Map;
  */
 @RestController
 @RequestMapping("/api/wf")
-@Tag(name = "005_健康检查")
 public class WfHealthController {
 
     @Resource
@@ -35,7 +32,6 @@ public class WfHealthController {
     private WfPersistence persistence;
 
     @GetMapping("/health")
-    @Operation(summary = "001_健康检查")
     @BizApi(summary = "health", description = "", tags = { "z-wf" })
     public Result<Map<String, Object>> health() {
         Map<String, Object> body = new LinkedHashMap<>();

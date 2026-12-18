@@ -11,8 +11,6 @@ import com.zifang.z.wf.core.service.WfEngineException;
 import com.zifang.z.wf.core.service.WfFilterService;
 import com.zifang.z.wf.core.view.WfFilterResult;
 import com.zifang.z.wf.web.dto.WfRequests;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -46,14 +44,12 @@ import java.util.Map;
  */
 @RestController
 @RequestMapping("/api/wf/filters")
-@Tag(name = "013_保存筛选器")
 public class WfFilterController {
 
     @Resource
     private WfFilterService filterService;
 
     @GetMapping
-    @Operation(summary = "001_列筛选器（可按名字 / 类型 / 创建人筛）")
     @BizApi(summary = "list", description = "", tags = { "z-wf" })
     public Result<Map<String, Object>> list(@RequestParam(required = false) @BizParam(name = "name", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.QUERY) String name,
                                             @RequestParam(required = false)
@@ -78,7 +74,6 @@ public class WfFilterController {
     }
 
     @GetMapping("/count")
-    @Operation(summary = "002_只取总数")
     @BizApi(summary = "count", description = "", tags = { "z-wf" })
     public Result<Map<String, Object>> count(@RequestParam(required = false) @BizParam(name = "name", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.QUERY) String name,
                                              @RequestParam(required = false)
@@ -94,14 +89,12 @@ public class WfFilterController {
     }
 
     @GetMapping("/{filterId}")
-    @Operation(summary = "003_取一张筛选器")
     @BizApi(summary = "get", description = "", tags = { "z-wf" })
     public Result<Map<String, Object>> get(@PathVariable @BizParam(name = "filterId", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.PATH) String filterId) {
         return Result.success(toView(filterService.getFilter(filterId)));
     }
 
     @PostMapping
-    @Operation(summary = "004_新建筛选器（条件当场验能不能用，存不进去的直接报错）")
     @BizApi(summary = "create", description = "", tags = { "z-wf" })
     public Result<Map<String, Object>> create(@RequestBody @BizParam(name = "request", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.BODY) WfRequests.FilterOperation request) {
         return Result.success(toView(filterService.createFilter(
@@ -111,7 +104,6 @@ public class WfFilterController {
     }
 
     @PutMapping("/{filterId}")
-    @Operation(summary = "005_改筛选器（类型不可改：请求里的 resourceType 会被忽略，保持库里那份）")
     @BizApi(summary = "update", description = "", tags = { "z-wf" })
     public Result<Map<String, Object>> update(@PathVariable @BizParam(name = "filterId", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.PATH) String filterId,
                                               @RequestBody @BizParam(name = "request", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.BODY) WfRequests.FilterOperation request) {
@@ -133,7 +125,6 @@ public class WfFilterController {
     }
 
     @DeleteMapping("/{filterId}")
-    @Operation(summary = "006_删筛选器（不存在就报错，不静默返回成功）")
     @BizApi(summary = "delete", description = "", tags = { "z-wf" })
     public Result<Void> delete(@PathVariable @BizParam(name = "filterId", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.PATH) String filterId) {
         filterService.deleteFilter(filterId);
@@ -141,7 +132,6 @@ public class WfFilterController {
     }
 
     @GetMapping("/{filterId}/results")
-    @Operation(summary = "007_跑这张筛选器：按它自己的类型返回任务 / 实例 / 故障")
     @BizApi(summary = "results", description = "", tags = { "z-wf" })
     public Result<WfFilterResult> results(@PathVariable @BizParam(name = "filterId", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.PATH) String filterId,
                                           @RequestParam(required = false)

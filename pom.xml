@@ -102,9 +102,6 @@
         <z-util-wf.version>1.2.6</z-util-wf.version>
         <log4j2-impl.version>2.25.4</log4j2-impl.version>
 
-        <!-- swagger-annotations 未被 z-boot-parent / z-boot-dependencies 按坐标管（两侧命中 0），
-             版本键留本仓。provided 作用域：只取注解，UI 由 z-wf-admin 的 knife4j 提供。 -->
-        <swagger-annotations.version>2.2.8</swagger-annotations.version>
     </properties>
 
     <dependencyManagement>
@@ -196,12 +193,6 @@
                 <version>${revision}</version>
             </dependency>
 
-            <dependency>
-                <groupId>io.swagger.core.v3</groupId>
-                <artifactId>swagger-annotations</artifactId>
-                <version>${swagger-annotations.version}</version>
-            </dependency>
-            
             <dependency>
                 <groupId>io.github.yuku123</groupId>
                 <artifactId>z-meta-api</artifactId>
