@@ -99,6 +99,7 @@ const MyProcesses: React.FC = () => {
             title: '业务标识',
             dataIndex: 'businessKey',
             key: 'businessKey',
+            ellipsis: true,
             render: (text?: string) => text || '-',
         },
         {
@@ -119,21 +120,21 @@ const MyProcesses: React.FC = () => {
             title: '启动时间',
             dataIndex: 'startTime',
             key: 'startTime',
-            width: 180,
-            render: (time: string) => dayjs(time).format('YYYY-MM-DD HH:mm:ss'),
+            width: 160,
+            render: (time: string) => dayjs(time).format('YYYY-MM-DD HH:mm'),
         },
         {
             title: '结束时间',
             dataIndex: 'endTime',
             key: 'endTime',
-            width: 180,
-            render: (time?: string) => time ? dayjs(time).format('YYYY-MM-DD HH:mm:ss') : '-',
+            width: 160,
+            render: (time?: string) => time ? dayjs(time).format('YYYY-MM-DD HH:mm') : '-',
         },
         {
             title: '耗时',
             dataIndex: 'duration',
             key: 'duration',
-            width: 120,
+            width: 100,
             render: (duration?: number) => {
                 if (!duration) return '-';
                 const hours = Math.floor(duration / 3600000);
@@ -202,7 +203,8 @@ const MyProcesses: React.FC = () => {
                     onChange={(pagination) => {
                         fetchMyProcesses(pagination.current, pagination.pageSize);
                     }}
-                    scroll={{x: 1800}}
+                    // 固定列合计 790px，流程名称/业务标识自适应，不设 scroll.x
+                    // （1800 会把表格撑出双倍宽的横向滚动条）。
                     cardTitle={
                         <div className={styles.titleSection}>
                             <Title level={4} className={styles.title}>

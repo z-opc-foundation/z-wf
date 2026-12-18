@@ -179,7 +179,7 @@ const TodoList: React.FC = () => {
                     onChange={(pagination) => {
                         fetchTodoList(pagination.current, pagination.pageSize);
                     }}
-                    scroll={{x: 1400}}
+                    // 固定列合计 580px，两个名称列自适应填满容器，不设 scroll.x。
                     cardTitle={
                         <div className={styles.titleSection}>
                             <Title level={4} className={styles.title}>

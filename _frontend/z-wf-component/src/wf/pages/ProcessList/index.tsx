@@ -277,7 +277,8 @@ const ProcessList: React.FC = () => {
                             pageSizeOptions: ['10', '20', '50', '100'],
                             showTotal: (total) => `共 ${total} 条`,
                         }}
-                        scroll={{x: 1400}}
+                        // 固定列合计 660px，流程名称列自适应填满容器即可；
+                        // 显式 scroll.x 只会把表格撑出横向滚动条。
                         locale={{
                             emptyText: (
                                 <EmptyState
