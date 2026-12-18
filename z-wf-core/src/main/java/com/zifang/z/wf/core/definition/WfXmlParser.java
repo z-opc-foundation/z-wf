@@ -1,5 +1,7 @@
 package com.zifang.z.wf.core.definition;
 
+import com.zifang.util.core.lang.StringUtil;
+
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -226,7 +228,7 @@ public class WfXmlParser {
             key = fallbackKey != null ? fallbackKey : attr(definitions, "id");
         }
         definition.setKey(key);
-        definition.setName(firstNonBlank(attr(process, "name"), attr(definitions, "name"), key));
+        definition.setName(StringUtil.firstNonBlank(attr(process, "name"), attr(definitions, "name"), key));
         definition.setCategory(extension(process, "category"));
 
         List<WfNode> nodes = new ArrayList<>();
@@ -485,7 +487,7 @@ public class WfXmlParser {
     private WfNode parseNode(Element element, String elementTag) {
         WfNode node = new WfNode();
         node.setId(attr(element, "id"));
-        node.setName(firstNonBlank(attr(element, "name"), node.getId()));
+        node.setName(StringUtil.firstNonBlank(attr(element, "name"), node.getId()));
         String overrideName = attr(element, "zifang:type");
         WfNodeType resolved = resolveType(elementTag, overrideName);
         node.setType(resolved);
@@ -510,8 +512,8 @@ public class WfXmlParser {
         // 只读扩展属性的后果不是"少个功能"：任何用 Camunda Modeler / Flowable 导出的
         // 流程里 calledElement 都是子元素，导入本引擎后 calledElementKey 为 null，
         // 启动时抛"被调流程不存在" —— 而真正的原因是这一行解析器没读子元素。
-        node.setCalledElementKey(firstNonBlank(extension(element, "calledElementKey"),
-                firstNonBlank(extension(element, "calledElement"),
+        node.setCalledElementKey(StringUtil.firstNonBlank(extension(element, "calledElementKey"),
+                StringUtil.firstNonBlank(extension(element, "calledElement"),
                         childText(element, "calledElement"))));
         node.setResultExpression(extension(element, "resultExpression"));
         node.setResultVariable(stringExtension(element, "resultVariable"));
@@ -591,18 +593,18 @@ public class WfXmlParser {
         node.setTopic(extension(element, "topic"));
         // 复杂网关的判别变量。读 zifang:caseVariable 与 camunda:caseExpression 两种写法：
         // Camunda 导出的是后者，照搬过来不被识别的话用户会以为"不支持复杂网关"
-        node.setCaseVariable(firstNonBlank(
+        node.setCaseVariable(StringUtil.firstNonBlank(
                 extension(element, "caseVariable"),
                 camundaAttribute(element, "caseExpression")));
         // 复杂网关的汇合方式。与 caseVariable 一样读两种前缀：
         // 它同样是"Camunda 建模器上有、导出时可能留下"的扩展。
-        node.setComplexJoin(firstNonBlank(
+        node.setComplexJoin(StringUtil.firstNonBlank(
                 extension(element, "complexJoin"),
                 camundaAttribute(element, "complexJoin")));
         // 阈值同样读两种前缀。Camunda 那边其实用不上这个名字（BPMN 规范的
         // activationCondition 在 Camunda 里不执行），但同一份建模工具的导出习惯
         // 摆在那里，两个前缀都认的成本是一行，而漏认的成本是"配了不生效"
-        node.setActivationCondition(firstNonBlank(
+        node.setActivationCondition(StringUtil.firstNonBlank(
                 extension(element, "activationCondition"),
                 camundaAttribute(element, "activationCondition")));
         // 异步两个方向都读 zifang: 与 camunda: 两个前缀：Camunda 导出的模型带的是
@@ -1079,12 +1081,4 @@ public class WfXmlParser {
         return result;
     }
 
-    private static String firstNonBlank(String... candidates) {
-        for (String candidate : candidates) {
-            if (candidate != null && !candidate.trim().isEmpty()) {
-                return candidate.trim();
-            }
-        }
-        return null;
-    }
 }

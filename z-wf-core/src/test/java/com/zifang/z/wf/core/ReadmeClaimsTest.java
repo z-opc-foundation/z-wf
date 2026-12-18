@@ -998,7 +998,7 @@ public class ReadmeClaimsTest {
         String readme = readme();
         // README 里这句话出现两次（根仓一次、admin 一次），replace 全部替换 ——
         // 逐处全判要的就是这个效果：改一处就够红。
-        String mutated = readme.replace("`z-util.version` 显式覆盖为 `1.2.6`",
+        String mutated = readme.replace("`z-util.version` 显式覆盖为 `1.2.14`",
                 "`z-util.version` 显式覆盖为 `9.9.9`");
         assertFalse(mutated.equals(readme), "合成变异没生效：README 里没找到 z-util 版本声明那一处");
         AssertionError err = assertThrows(AssertionError.class, () -> assertConsistent(mutated, facts()));

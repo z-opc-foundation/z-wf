@@ -41,7 +41,7 @@
              该 bug 在 z-util 1.2.2 已修（枚举改为输出 name() 字符串），本模块钉 1.2.6。
              抬 pin 同样要在本模块自己的 dependencyManagement 里逐个显式钉住，
              光定义属性盖不住 import 进来的 BOM（根仓 pom 的注释里有同一条坑的完整实测）。 -->
-        <z-util.version>1.2.6</z-util.version>
+        <z-util.version>1.2.14</z-util.version>
         <maven.deploy.skip>true</maven.deploy.skip>
         <java.version>17</java.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>

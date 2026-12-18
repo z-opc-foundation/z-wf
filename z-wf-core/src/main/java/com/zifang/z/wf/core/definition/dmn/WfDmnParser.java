@@ -1,5 +1,7 @@
 package com.zifang.z.wf.core.definition.dmn;
 
+import com.zifang.util.core.lang.StringUtil;
+
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -96,14 +98,14 @@ public class WfDmnParser {
     }
 
     private WfDmnDecision parseDecision(Element element, String sourceXml) {
-        String key = firstNonBlank(attr(element, "id"), attr(element, "name"));
+        String key = StringUtil.firstNonBlank(attr(element, "id"), attr(element, "name"));
         if (key == null) {
             // 没有 id 的 decision 没法成为部署单元（调用方按 key 求值）。
             // 跳过而不是造一个匿名 key：那个 key 在任何地方都查不回来。
             return null;
         }
         WfDmnDecision decision = new WfDmnDecision(key,
-                firstNonBlank(attr(element, "name"), key));
+                StringUtil.firstNonBlank(attr(element, "name"), key));
         decision.setDmnXml(sourceXml);
         parseInformationRequirements(element, decision);
 
@@ -205,7 +207,7 @@ public class WfDmnParser {
 
     private WfDmnDecision.WfDmnTable parseTable(Element table, String decisionKey) {
         WfDmnDecision.WfDmnTable result = new WfDmnDecision.WfDmnTable();
-        result.setId(firstNonBlank(attr(table, "id"), decisionKey + "Table"));
+        result.setId(StringUtil.firstNonBlank(attr(table, "id"), decisionKey + "Table"));
 
         // hitPolicy 不写时按 UNIQUE —— DMN 的默认值。
         // 刻意**不留 null**：解析期补上默认，运行期与部署期看到的都是确定值，
@@ -250,7 +252,7 @@ public class WfDmnParser {
                     + "它回答不了「这一列读哪个变量」，规则无法求值");
         }
         Element expression = expressions.get(0);
-        String text = firstNonBlank(textOfChild(expression, "text"), expression.getTextContent());
+        String text = StringUtil.firstNonBlank(textOfChild(expression, "text"), expression.getTextContent());
         if (text == null) {
             throw new WfDefinitionException("决策 " + decisionKey + " 的 inputExpression ["
                     + attr(expression, "id") + "] 内容为空");
@@ -267,7 +269,7 @@ public class WfDmnParser {
         result.setTypeRef(trimToNull(attr(output, "typeRef")));
         List<Element> valueLists = byLocalName(output, "outputValues");
         if (!valueLists.isEmpty()) {
-            String text = firstNonBlank(textOfChild(valueLists.get(0), "text"),
+            String text = StringUtil.firstNonBlank(textOfChild(valueLists.get(0), "text"),
                     valueLists.get(0).getTextContent());
             result.setOutputValues(splitOutputValues(text));
         }
@@ -317,12 +319,12 @@ public class WfDmnParser {
     private WfDmnDecision.WfDmnRule parseRule(Element rule) {
         WfDmnDecision.WfDmnRule result = new WfDmnDecision.WfDmnRule();
         for (Element entry : byLocalName(rule, "inputEntry")) {
-            String text = firstNonBlank(textOfChild(entry, "text"), entry.getTextContent());
+            String text = StringUtil.firstNonBlank(textOfChild(entry, "text"), entry.getTextContent());
             // 空白项等同于 "-"，两者在求值时都按"恒真"处理
             result.getInputEntries().add(text == null ? "-" : text.trim());
         }
         for (Element entry : byLocalName(rule, "outputEntry")) {
-            String text = firstNonBlank(textOfChild(entry, "text"), entry.getTextContent());
+            String text = StringUtil.firstNonBlank(textOfChild(entry, "text"), entry.getTextContent());
             result.getOutputEntries().add(text == null ? "" : text.trim());
         }
         return result;
@@ -417,15 +419,6 @@ public class WfDmnParser {
         }
         String trimmed = value.trim();
         return trimmed.isEmpty() ? null : trimmed;
-    }
-
-    private static String firstNonBlank(String... values) {
-        for (String value : values) {
-            if (value != null && !value.trim().isEmpty()) {
-                return value.trim();
-            }
-        }
-        return null;
     }
 
     private static String knownPolicies() {
