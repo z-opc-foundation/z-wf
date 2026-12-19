@@ -1,5 +1,6 @@
 package com.zifang.z.wf.core.model;
 
+import com.zifang.util.core.lang.StringUtil;
 import java.io.Serializable;
 import java.util.Collections;
 import java.util.HashSet;
@@ -204,7 +205,7 @@ public class WfBatchOperation implements Serializable {
     }
 
     private static boolean isBlank(String s) {
-        return s == null || s.trim().isEmpty();
+        return StringUtil.isBlank(s);
     }
 
     public Type getType() {

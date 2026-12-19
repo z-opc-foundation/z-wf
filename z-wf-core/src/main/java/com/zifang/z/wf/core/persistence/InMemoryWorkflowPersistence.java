@@ -1,5 +1,6 @@
 package com.zifang.z.wf.core.persistence;
 
+import com.zifang.util.core.lang.StringUtil;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.ObjectInputStream;
@@ -1927,7 +1928,7 @@ public class InMemoryWorkflowPersistence implements WfPersistence {
     }
 
     private static boolean isNotBlank(String s) {
-        return s != null && !s.trim().isEmpty();
+        return StringUtil.isNotBlank(s);
     }
 
     // ==================== 决策（DMN）====================

@@ -1,5 +1,6 @@
 package com.zifang.z.wf.core.definition;
 
+import com.zifang.util.core.lang.StringUtil;
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -494,7 +495,7 @@ public class WfNode implements Serializable {
     }
 
     private static boolean isBlank(String s) {
-        return s == null || s.trim().isEmpty();
+        return StringUtil.isBlank(s);
     }
 
     public String getErrorCode() {

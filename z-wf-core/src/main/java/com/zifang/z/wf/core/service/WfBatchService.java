@@ -1,5 +1,6 @@
 package com.zifang.z.wf.core.service;
 
+import com.zifang.util.core.lang.StringUtil;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
@@ -684,6 +685,6 @@ public class WfBatchService {
     }
 
     private static boolean isBlank(String s) {
-        return s == null || s.trim().isEmpty();
+        return StringUtil.isBlank(s);
     }
 }

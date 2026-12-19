@@ -1,5 +1,6 @@
 package com.zifang.z.wf.core.model;
 
+import com.zifang.util.core.lang.StringUtil;
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.Date;
@@ -396,7 +397,7 @@ public class WfBatchCriteria implements Serializable {
     }
 
     private static boolean isBlank(String s) {
-        return s == null || s.trim().isEmpty();
+        return StringUtil.isBlank(s);
     }
 
     private static final Boolean TRUE = Boolean.TRUE;

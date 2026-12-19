@@ -1,5 +1,6 @@
 package com.zifang.z.wf.web.api;
 
+import com.zifang.util.core.lang.StringUtil;
 import com.zifang.util.core.meta.Result;
 import com.zifang.util.core.meta.page.PageResult;
 import com.zifang.z.meta.api.annotation.BizApi;
@@ -506,7 +507,7 @@ public class WfApprovalCenterController {
     }
 
     private boolean isNotBlank(String s) {
-        return s != null && !s.trim().isEmpty();
+        return StringUtil.isNotBlank(s);
     }
 
     /**

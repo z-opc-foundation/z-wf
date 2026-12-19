@@ -1,5 +1,6 @@
 package com.zifang.z.wf.core.engine;
 
+import com.zifang.util.core.lang.StringUtil;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Date;
@@ -837,7 +838,7 @@ public class WfEngine {
     }
 
     private static boolean isBlank(String value) {
-        return value == null || value.trim().isEmpty();
+        return StringUtil.isBlank(value);
     }
 
     /** 这次推进是否已经被 {@link #fail} 标成了内部终止。 */

@@ -933,7 +933,7 @@ public class WfXmlParser {
     }
 
     private static boolean isBlank(String value) {
-        return value == null || value.trim().isEmpty();
+        return StringUtil.isBlank(value);
     }
 
     private String attr(Element element, String name) {

@@ -1,5 +1,6 @@
 package com.zifang.z.wf.core.persistence;
 
+import com.zifang.util.core.lang.StringUtil;
 import java.sql.Connection;
 import java.sql.DatabaseMetaData;
 import java.sql.PreparedStatement;
@@ -1842,7 +1843,7 @@ public class JdbcWorkflowPersistence implements WfPersistence {
     }
 
     private static boolean isNotBlank(String value) {
-        return value != null && !value.trim().isEmpty();
+        return StringUtil.isNotBlank(value);
     }
 
     private WfExecution mapExecution(ResultSet rs) throws SQLException {

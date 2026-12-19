@@ -1,5 +1,6 @@
 package com.zifang.z.wf.core.definition;
 
+import com.zifang.util.core.lang.StringUtil;
 import com.zifang.z.wf.core.engine.WfEngine;
 
 import java.util.ArrayList;
@@ -2301,6 +2302,6 @@ public class WfDefinitionValidator {
     }
 
     private static boolean isBlank(String s) {
-        return s == null || s.trim().isEmpty();
+        return StringUtil.isBlank(s);
     }
 }
