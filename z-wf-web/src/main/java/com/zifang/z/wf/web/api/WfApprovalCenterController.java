@@ -297,7 +297,7 @@ public class WfApprovalCenterController {
     }
 
     private boolean notBlank(String value) {
-        return value != null && !value.trim().isEmpty();
+        return StringUtil.isNotBlank(value);
     }
 
     @GetMapping("/processes/definitions")

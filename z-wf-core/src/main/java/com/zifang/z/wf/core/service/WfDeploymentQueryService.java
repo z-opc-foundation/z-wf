@@ -1,5 +1,7 @@
 package com.zifang.z.wf.core.service;
 
+import com.zifang.util.core.lang.StringUtil;
+
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.Date;
@@ -225,6 +227,6 @@ public class WfDeploymentQueryService {
     }
 
     private static boolean notBlank(String value) {
-        return value != null && !value.trim().isEmpty();
+        return StringUtil.isNotBlank(value);
     }
 }

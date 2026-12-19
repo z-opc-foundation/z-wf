@@ -1,5 +1,7 @@
 package com.zifang.z.wf.core.persistence;
 
+import com.zifang.util.core.lang.StringUtil;
+
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -159,7 +161,7 @@ public class WfMessageCorrelation {
     }
 
     private static boolean notBlank(String value) {
-        return value != null && !value.trim().isEmpty();
+        return StringUtil.isNotBlank(value);
     }
 
     /**

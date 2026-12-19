@@ -1,5 +1,7 @@
 package com.zifang.z.wf.core.engine.behavior;
 
+import com.zifang.util.core.lang.StringUtil;
+
 import com.zifang.z.wf.core.definition.WfNode;
 import com.zifang.z.wf.core.engine.WfContext;
 import com.zifang.z.wf.core.service.WfEngineException;
@@ -70,6 +72,6 @@ public class WfThrowEventBehavior implements WfActivityBehavior {
     }
 
     private static boolean notBlank(String value) {
-        return value != null && !value.trim().isEmpty();
+        return StringUtil.isNotBlank(value);
     }
 }
