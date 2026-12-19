@@ -463,14 +463,13 @@ public class WfEngine {
     private com.zifang.z.wf.core.model.WfJob eventCatchJob(WfContext context, WfNode node,
                                                             WfExecution token) {
         boolean timerBranch = node.isTimerEvent();
-        if (!node.isSupportedGatewayBranch()
-                || (timerBranch && !context.getDefinition().isEventGatewayBranch(node))) {
+        if (!node.hasEventDefinition()) {
             // 走到这里说明部署期校验被绕过了（自定义装配、或直接调引擎不经过部署）。
             // 挂一个永远不会被触发的哑订阅，等于让流程停在那里且无人报错 ——
             // 与其那样，不如把流程停成"内部终止 + 写明原因"，让人一眼看出卡在哪。
-            fail(context, "中间捕获事件 " + node.getId() + " 不是本引擎等得住的事件网关分支"
-                    + "（事件网关分支支持 messageEventDefinition / signalEventDefinition / "
-                    + "timerEventDefinition，独立的捕获事件只支持前两种），"
+            fail(context, "中间捕获事件 " + node.getId() + " 没有任何可等待的事件定义"
+                    + "（messageEventDefinition / signalEventDefinition / "
+                    + "timerEventDefinition / escalationEventDefinition），"
                     + "它在图上是一条永远等不到的死路");
             return null;
         }
@@ -501,12 +500,19 @@ public class WfEngine {
             job.setRetries(com.zifang.z.wf.core.model.WfJob.DEFAULT_RETRIES);
             return job;
         }
-        job.setType(node.isSignalEvent()
-                ? com.zifang.z.wf.core.model.WfJobType.EVENT_SIGNAL
-                : com.zifang.z.wf.core.model.WfJobType.EVENT_MESSAGE);
-        // 订阅型 job 没有触发时刻，duedate 留空：留了会被定时器扫描器当成"到点了"
-        job.setDuedate(null);
-        job.setSubscriptionName(node.isSignalEvent() ? node.getSignalName() : node.getMessageName());
+        if (node.isEscalationEvent()) {
+            job.setType(com.zifang.z.wf.core.model.WfJobType.ESCALATION);
+            job.setDuedate(null);
+            job.setSubscriptionName(node.getEscalationCode());
+        } else {
+            job.setType(node.isSignalEvent()
+                    ? com.zifang.z.wf.core.model.WfJobType.EVENT_SIGNAL
+                    : com.zifang.z.wf.core.model.WfJobType.EVENT_MESSAGE);
+            // 订阅型 job 没有触发时刻，duedate 留空：留了会被定时器扫描器当成"到点了"
+            job.setDuedate(null);
+            job.setSubscriptionName(node.isSignalEvent()
+                    ? node.getSignalName() : node.getMessageName());
+        }
         job.setCreateTime(new java.util.Date());
         job.setRetries(com.zifang.z.wf.core.model.WfJob.DEFAULT_RETRIES);
         return job;
@@ -937,6 +943,18 @@ public class WfEngine {
         // 不撤的后果是审批系统里最招骂的那类 bug —— 人已经按时办完了，
         // 30 分钟后定时器照样响，把一条正常结束的流程拽进"超时"分支。
         context.clearJobsOf(token.getId());
+
+        // ---- 显式补偿抛出事件（intermediateThrowEvent + compensateEventDefinition）----
+        // 补偿必须在离开该节点之前同步执行完：若拖到事务收口，下游节点的业务副作用
+        // 已经先发生，「先退后进」的语义就不成立了。
+        if (!context.getCompensationThrowRequests().isEmpty()) {
+            try {
+                context.dispatchCompensationThrows();
+            } catch (RuntimeException e) {
+                fail(context, "显式补偿事件执行失败: " + e.getMessage());
+                return;
+            }
+        }
 
         // ---- 补偿登记（第 37 轮）：本活动做完了，将来要退就退它 ----
         //

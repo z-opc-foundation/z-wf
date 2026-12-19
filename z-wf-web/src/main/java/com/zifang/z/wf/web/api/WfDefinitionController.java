@@ -94,6 +94,12 @@ public class WfDefinitionController {
             @RequestParam(required = false)
             @BizParam(name = "category", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.QUERY) String category,
             @RequestParam(required = false)
+            @BizParam(name = "version", type = BizField.FieldType.INTEGER, description = "", position = BizParam.Position.QUERY) Integer version,
+            @RequestParam(required = false)
+            @BizParam(name = "versionFrom", type = BizField.FieldType.INTEGER, description = "", position = BizParam.Position.QUERY) Integer versionFrom,
+            @RequestParam(required = false)
+            @BizParam(name = "versionTo", type = BizField.FieldType.INTEGER, description = "", position = BizParam.Position.QUERY) Integer versionTo,
+            @RequestParam(required = false)
             @BizParam(name = "suspended", type = BizField.FieldType.BOOLEAN, description = "", position = BizParam.Position.QUERY) Boolean suspended,
             @RequestParam(required = false)
             @BizParam(name = "defaultDefinition", type = BizField.FieldType.BOOLEAN, description = "", position = BizParam.Position.QUERY) Boolean defaultDefinition,
@@ -115,6 +121,9 @@ public class WfDefinitionController {
                 .setKeyLike(keyLike)
                 .setNameLike(nameLike)
                 .setCategory(category)
+                .setVersion(version)
+                .setVersionFrom(versionFrom)
+                .setVersionTo(versionTo)
                 .setSuspended(suspended)
                 .setDefaultDefinition(defaultDefinition)
                 .setHasSourceXml(hasSourceXml)

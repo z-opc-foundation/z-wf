@@ -184,6 +184,27 @@ class WfDeploymentQueryTest {
     }
 
     @Test
+    @DisplayName("版本号精确/区间与停用状态可以组合筛选")
+    void versionAndSuspendedCombine() {
+        for (WfPersistence persistence : sampleImpls()) {
+            WfDeploymentQueryService service = new WfDeploymentQueryService(persistence);
+            assertEquals(1, service.query(new WfDeploymentQuery()
+                    .setKey("leave").setVersion(2)).size(), "key + 精确版本");
+            assertEquals(2, service.query(new WfDeploymentQuery()
+                    .setVersion(2)).size(), "跨 key 的精确版本应命中 leave:2 与 expense:2");
+            assertEquals(2, service.query(new WfDeploymentQuery()
+                    .setVersionFrom(2).setVersionTo(3)).size(), "版本区间 [2,3]");
+            assertEquals(1, service.query(new WfDeploymentQuery()
+                    .setVersionFrom(2).setSuspended(Boolean.FALSE)).size(),
+                    "版本下界 + 停用状态组合");
+            assertEquals(0, service.query(new WfDeploymentQuery()
+                    .setKey("leave").setVersion(5)).size(), "不存在的版本不命中");
+            assertThrows(WfEngineException.class, () -> service.query(new WfDeploymentQuery()
+                    .setVersionFrom(3).setVersionTo(1)), "区间写反应报错");
+        }
+    }
+
+    @Test
     @DisplayName("3_ hasSourceXml 是真实分界：JSON 部署的定义确实标成不可回读")
     void hasSourceXmlIsRealBoundary() {
         for (WfPersistence persistence : sampleImpls()) {

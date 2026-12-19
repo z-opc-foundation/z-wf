@@ -217,10 +217,15 @@ public class InMemoryWorkflowPersistence implements WfPersistence {
                 candidates.add(job);
             }
         }
-        // 先到先得，与 JDBC 侧 ORDER BY CREATE_TIME ASC, JOB_ID ASC 一致
+        // 优先级高先领，同优先级先到先得，与 JDBC 侧
+        // ORDER BY PRIORITY DESC, CREATE_TIME ASC, JOB_ID ASC 一致
         candidates.sort(new java.util.Comparator<WfJob>() {
             @Override
             public int compare(WfJob a, WfJob b) {
+                int p = Integer.compare(b.getPriority(), a.getPriority());
+                if (p != 0) {
+                    return p;
+                }
                 Date ca = a.getCreateTime();
                 Date cb = b.getCreateTime();
                 if (ca == null || cb == null) {

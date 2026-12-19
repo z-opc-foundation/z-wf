@@ -135,9 +135,60 @@ public class WfExternalTaskService {
      */
     public WfProcessInstance complete(String taskId, String workerId,
                                       Map<String, Object> variables) {
+        return complete(taskId, workerId, variables, null);
+    }
+
+    /**
+     * 交差并附带局部变量。局部变量仅绑定当前 token，不写流程实例级变量。
+     */
+    public WfProcessInstance complete(String taskId, String workerId,
+                                      Map<String, Object> variables,
+                                      Map<String, Object> localVariables) {
         WfJob job = requireLockHolder(taskId, workerId);
         // 先删后推进的顺序在 runtime 里：job 不删会变成"永远领不走、永远显示未完成"的哑表
-        return runtimeService.completeExternalTask(job.getId(), workerId, variables);
+        return runtimeService.completeExternalTask(job.getId(), workerId, variables, localVariables);
+    }
+
+    /**
+     * 在当前锁持有的外部任务上设置单个局部变量。
+     */
+    public void setVariableLocal(String taskId, String workerId,
+                                 String variableName, Object value) {
+        if (variableName == null || variableName.trim().isEmpty()) {
+            throw new WfEngineException("局部变量名不能为空");
+        }
+        Map<String, Object> values = new HashMap<String, Object>();
+        values.put(variableName, value);
+        setVariablesLocal(taskId, workerId, values);
+    }
+
+    /**
+     * 在当前锁持有的外部任务上批量设置局部变量。
+     */
+    public void setVariablesLocal(String taskId, String workerId,
+                                  Map<String, Object> localVariables) {
+        WfJob job = requireLockHolder(taskId, workerId);
+        requireExternal(job);
+        if (localVariables == null || localVariables.isEmpty()) {
+            return;
+        }
+        com.zifang.z.wf.core.model.WfExecution execution = requireActiveExecution(job);
+        if (execution.getVariables() == null) {
+            execution.setVariables(new HashMap<String, Object>());
+        }
+        execution.getVariables().putAll(localVariables);
+        persistence.saveExecution(execution);
+    }
+
+    /**
+     * 修改外部任务优先级。数值越大越先被 fetchAndLock 领走。
+     */
+    public void setPriority(String taskId, String workerId, int priority) {
+        WfJob job = requireLockHolder(taskId, workerId);
+        requireExternal(job);
+        job.setPriority(priority);
+        job.nextRevision();
+        persistence.saveJob(job);
     }
 
     /**
@@ -291,6 +342,7 @@ public class WfExternalTaskService {
         view.setRetries(job.getRetries());
         view.setLockedBy(job.getLockedBy());
         view.setErrorMessage(job.getExceptionMessage());
+        view.setPriority(job.getPriority());
         view.setCreateTime(job.getCreateTime() == null ? 0L : job.getCreateTime().getTime());
         if (lockExpiresAt <= 0L && job.getLockedAt() != null) {
             lockExpiresAt = job.getLockedAt().getTime();
@@ -352,6 +404,23 @@ public class WfExternalTaskService {
         throw new WfEngineException("外部任务 " + taskId + " 锁在 " + job.getLockedBy()
                 + " 手里，" + workerId + " 不是锁持有者，拒绝交差"
                 + "（多半是本次调用超过了租约时长，活已被重新领走）");
+    }
+
+    private void requireExternal(WfJob job) {
+        if (job.getType() != com.zifang.z.wf.core.model.WfJobType.EXTERNAL) {
+            throw new WfEngineException("job " + job.getId() + " 不是外部任务（类型 "
+                    + job.getType() + "），不能执行外部任务操作");
+        }
+    }
+
+    private com.zifang.z.wf.core.model.WfExecution requireActiveExecution(WfJob job) {
+        com.zifang.z.wf.core.model.WfExecution execution = job.getExecutionId() == null
+                ? null : persistence.findExecution(job.getExecutionId());
+        if (execution == null || execution.isEnded()) {
+            throw new WfEngineException("外部任务 " + job.getId()
+                    + " 对应的执行实例不存在或已结束，不能写局部变量");
+        }
+        return execution;
     }
 
     private void requireTopic(String topic) {

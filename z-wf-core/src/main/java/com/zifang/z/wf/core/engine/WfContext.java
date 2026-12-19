@@ -182,6 +182,42 @@ public class WfContext {
     /** 是否正在执行补偿。补偿期间的活动完成<b>不再</b>登记（否则会自我触发）。 */
     private boolean inCompensation;
 
+    /** 本次推进中显式补偿抛出事件请求：每项为 {activityRef(可 null), scope}。 */
+    private final java.util.List<String[]> compensationThrowRequests =
+            new java.util.ArrayList<>();
+
+    /** 运行期服务注入的显式补偿执行回调（引擎本身没有持久化）。 */
+    private java.util.function.Consumer<WfContext> compensationThrowHandler;
+
+    public void requestCompensationThrow(String activityRef, String scope) {
+        compensationThrowRequests.add(new String[]{activityRef, scope == null ? "" : scope});
+    }
+
+    public java.util.List<String[]> getCompensationThrowRequests() {
+        return compensationThrowRequests;
+    }
+
+    public void setCompensationThrowHandler(
+            java.util.function.Consumer<WfContext> compensationThrowHandler) {
+        this.compensationThrowHandler = compensationThrowHandler;
+    }
+
+    public java.util.function.Consumer<WfContext> getCompensationThrowHandler() {
+        return compensationThrowHandler;
+    }
+
+    public void dispatchCompensationThrows() {
+        if (compensationThrowRequests.isEmpty()) {
+            return;
+        }
+        if (compensationThrowHandler == null) {
+            throw new WfEngineException("补偿抛出事件没有运行期处理器（引擎未通过服务层调用），"
+                    + "无法执行补偿");
+        }
+        compensationThrowHandler.accept(this);
+        compensationThrowRequests.clear();
+    }
+
     /**
      * 登记一条补偿。
      *

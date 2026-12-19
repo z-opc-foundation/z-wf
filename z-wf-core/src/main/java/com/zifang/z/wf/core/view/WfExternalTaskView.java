@@ -62,6 +62,9 @@ public class WfExternalTaskView implements Serializable {
     /** 最近一次失败原因（重试耗尽后用它排障）。 */
     private String errorMessage;
 
+    /** 优先级，数值大的先被领走。可从节点 zifang:priority 初始，运行期可改。 */
+    private int priority;
+
     public String getId() {
         return id;
     }
@@ -148,6 +151,14 @@ public class WfExternalTaskView implements Serializable {
 
     public void setErrorMessage(String errorMessage) {
         this.errorMessage = errorMessage;
+    }
+
+    public int getPriority() {
+        return priority;
+    }
+
+    public void setPriority(int priority) {
+        this.priority = priority;
     }
 
     @Override

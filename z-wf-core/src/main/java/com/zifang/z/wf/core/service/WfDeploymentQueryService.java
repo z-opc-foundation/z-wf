@@ -125,6 +125,15 @@ public class WfDeploymentQueryService {
                 && entry.isSuspended() != query.getSuspended().booleanValue()) {
             return false;
         }
+        if (query.getVersion() != null && entry.getVersion() != query.getVersion().intValue()) {
+            return false;
+        }
+        if (query.getVersionFrom() != null && entry.getVersion() < query.getVersionFrom().intValue()) {
+            return false;
+        }
+        if (query.getVersionTo() != null && entry.getVersion() > query.getVersionTo().intValue()) {
+            return false;
+        }
         if (query.getDefaultDefinition() != null
                 && entry.isDefaultDefinition() != query.getDefaultDefinition().booleanValue()) {
             return false;

@@ -820,6 +820,9 @@ public class WfNode implements Serializable {
     /** 本节点是挂在活动上的**补偿边界事件**（含 {@code <compensateEventDefinition/>}）。 */
     public static final String PROPERTY_COMPENSATION_BOUNDARY = "zifang:compensationBoundary";
 
+    /** 本节点是**显式补偿抛出事件**（{@code <intermediateThrowEvent>} 内含 {@code <compensateEventDefinition/>}）。 */
+    public static final String PROPERTY_COMPENSATION_THROW = "zifang:compensationThrow";
+
     /** {@code compensateEventDefinition@activityRef}：不填时用宿主活动。 */
     public static final String PROPERTY_COMPENSATION_ACTIVITY_REF = "zifang:compensationActivityRef";
 
@@ -839,6 +842,11 @@ public class WfNode implements Serializable {
     /** 本节点是不是补偿边界事件。 */
     public boolean isCompensationBoundary() {
         return boolProperty(this, PROPERTY_COMPENSATION_BOUNDARY);
+    }
+
+    /** 本节点是不是显式补偿抛出事件（{@code intermediateThrowEvent + compensateEventDefinition}）。 */
+    public boolean isCompensationThrow() {
+        return boolProperty(this, PROPERTY_COMPENSATION_THROW);
     }
 
     /**

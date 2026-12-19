@@ -617,6 +617,51 @@ class WfExternalTaskTest {
     }
 
     @Test
+    @DisplayName("本地变量只作用于当前 token，并能随交差局部变量一起写入")
+    void localVariablesStayOnTokenAndDoNotLeakToProcess() {
+        String pid = startOrder(new HashMap<String, Object>());
+        WfExternalTaskView task = external.fetchAndLock("order.create", "w1", 10).get(0);
+        assertEquals("w1", task.getLockedBy());
+        external.setPriority(task.getId(), "w1", 42);
+        assertEquals(42, external.listTasks("order.create", null, null).get(0).getPriority());
+        external.setVariableLocal(task.getId(), "w1", "localNote", "only-here");
+
+        Map<String, Object> result = new HashMap<String, Object>();
+        result.put("approvedByExternal", Boolean.TRUE);
+        Map<String, Object> local = new HashMap<String, Object>();
+        local.put("trace", "x-1");
+        external.complete(task.getId(), "w1", result, local);
+
+        WfProcessInstance instance = repo.findProcessInstance(pid);
+        assertNull(instance.getVariables().get("localNote"));
+        assertNull(instance.getVariables().get("trace"));
+        assertEquals(Boolean.TRUE, instance.getVariables().get("approvedByExternal"));
+        WfExecution token = repo.findExecution(task.getExecutionId());
+        assertNotNull(token);
+        assertEquals("only-here", token.getVariables().get("localNote"));
+        assertEquals("x-1", token.getVariables().get("trace"));
+        assertNotNull(openTasks(pid).get(0));
+    }
+
+    @Test
+    @DisplayName("fetchAndLock 优先领取优先级更高的外部任务")
+    void fetchOrdersByPriorityDescending() {
+        startOrder(new HashMap<String, Object>());
+        startOrder(new HashMap<String, Object>());
+        List<WfExternalTaskView> all = external.fetchAndLock("order.create", "w1", 10);
+        assertEquals(2, all.size());
+        external.setPriority(all.get(0).getId(), "w1", 1);
+        external.setPriority(all.get(1).getId(), "w1", 9);
+        external.release(all.get(0).getId(), "w1");
+        external.release(all.get(1).getId(), "w1");
+
+        List<WfExternalTaskView> next = external.fetchAndLock("order.create", "w2", 1);
+        assertEquals(1, next.size());
+        assertEquals(all.get(1).getId(), next.get(0).getId());
+        assertEquals(9, next.get(0).getPriority());
+    }
+
+    @Test
     @DisplayName("listTasks 走 EXTERNAL 类型过滤：定时器与订阅不该混进外部任务列表")
     void listTasksFiltersByExternalType() {
         String pid = startOrder(null);

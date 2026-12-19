@@ -155,7 +155,8 @@ public class WfDefinitionValidator {
                 validateBoundaryEvent(node, definition);
             }
             // ---- 补偿（第 37 轮）----
-            if (node.isForCompensation() || node.isCompensationBoundary()) {
+            if (node.isForCompensation() || node.isCompensationBoundary()
+                    || node.isCompensationThrow()) {
                 validateCompensationNode(definition, node);
             }
             // ---- 多实例（会签 / 或签）----
@@ -465,6 +466,27 @@ public class WfDefinitionValidator {
         }
         if (node.isCompensationBoundary()) {
             validateCompensationBoundary(definition, node);
+        }
+        if (node.isCompensationThrow()) {
+            validateCompensationThrow(definition, node);
+        }
+    }
+
+    /**
+     * 显式补偿抛出事件（{@code <intermediateThrowEvent> + <compensateEventDefinition/>}）
+     * 的结构合法性。
+     */
+    private void validateCompensationThrow(WfDefinition definition, WfNode node) {
+        if (node.getType() != WfNodeType.THROW_EVENT) {
+            add(WfValidationIssue.Severity.ERROR, node.getId(),
+                    "compensateEventDefinition 作为抛出事件只能写在 intermediateThrowEvent 上，"
+                            + "当前节点类型是 " + node.getType());
+        }
+        String activityRef = node.compensationActivityRef();
+        if (activityRef != null && definition.node(activityRef) == null) {
+            add(WfValidationIssue.Severity.ERROR, node.getId(),
+                    "补偿抛出事件 " + node.getId() + " 的 activityRef 指向不存在的活动: "
+                            + activityRef + "。补偿会去找那个活动的补偿处理器，而它在这份定义里不存在");
         }
     }
 
@@ -1121,14 +1143,17 @@ public class WfDefinitionValidator {
         boolean hasSignal = !isBlank(node.getSignalName());
         boolean hasMessage = !isBlank(node.getMessageName());
         boolean hasEscalation = !isBlank(node.getEscalationCode());
-        // 三种事件按**配了几个**判，不是一串两两组合：
+        boolean hasCompensation = node.isCompensationThrow();
+        // 四种事件按**配了几个**判，不是一串两两组合：
         // 写成 signal&&message / signal&&escalation / message&&escalation 的话，
         // 三者同时配只会命中第一条，于是"两个都配了升级"这种错法反而漏过去
-        int kinds = (hasSignal ? 1 : 0) + (hasMessage ? 1 : 0) + (hasEscalation ? 1 : 0);
+        int kinds = (hasSignal ? 1 : 0) + (hasMessage ? 1 : 0)
+                + (hasEscalation ? 1 : 0) + (hasCompensation ? 1 : 0);
         if (kinds == 0) {
             add(WfValidationIssue.Severity.ERROR, id,
                     "中间抛出事件 " + id + " 没有任何事件定义（signalEventDefinition / "
-                            + "messageEventDefinition / escalationEventDefinition），"
+                            + "messageEventDefinition / escalationEventDefinition / "
+                            + "compensateEventDefinition），"
                             + "它抛不出任何东西。"
                             + "要发通知给业务方，请改用 sendTask + delegate");
         }
@@ -1137,7 +1162,8 @@ public class WfDefinitionValidator {
                     "中间抛出事件 " + id + " 同时配了多种事件（signalRef=" + node.getSignalName()
                             + " / messageRef=" + node.getMessageName()
                             + " / escalationRef=" + node.getEscalationCode()
-                            + "）。三者语义不同（广播叫醒 / 点对点 / 打断宿主），"
+                            + " / compensateEventDefinition=" + hasCompensation
+                            + "）。语义不同（广播叫醒 / 点对点 / 打断宿主 / 反向补偿），"
                             + "本引擎不挑一个生效 —— 请拆成多个连续节点");
         }
         for (WfNode boundary : definition.eventBoundariesOf(id)) {
@@ -1348,6 +1374,15 @@ public class WfDefinitionValidator {
      */
     private void validateCatchEvent(WfDefinition definition, String id, WfNode node,
                                     List<WfFlow> inFlows) {
+        Object catchMissingRef = node.getProperties() == null
+                ? null : node.getProperties().get(WfXmlParser.PROPERTY_EVENT_MISSING_REF);
+        if (catchMissingRef != null) {
+            String kind = String.valueOf(catchMissingRef);
+            String refName = kind.startsWith("message") ? "messageRef"
+                    : kind.startsWith("escalation") ? "escalationRef" : "signalRef";
+            add(WfValidationIssue.Severity.ERROR, id,
+                    kind + " 缺少 " + refName + "，这条捕获事件永远不会触发");
+        }
         if (!node.hasEventDefinition()) {
             // 带了 conditionalEventDefinition 时要点出「条件不提供事件类型」：
             // 作者很可能以为条件式事件自己就能等，而这句话是唯一能纠正那个误解的地方。
@@ -1363,46 +1398,12 @@ public class WfDefinitionValidator {
                                     + "**不提供事件类型**：它回答「够不够格」，"
                                     + "不回答「等什么」。要等什么仍要配 message / signal / timer 之一"
                                     : ""));
-        } else if (node.isTimerEvent() && !isGatewayBranch(definition, node, inFlows)) {
-            // 定时器只有**作为事件网关的分支**时才支持。
-            // 孤立的定时器捕获事件（流程里直接写一个"等 5 分钟再继续"的节点）
-            // 需要的续跑路径认的是"边界事件的宿主"，而它没有宿主 ——
-            // 结果是定时器永远不响且没有任何报错。这类图在部署期就拒掉，
-            // 并说清缺的是哪一块。
-            add(WfValidationIssue.Severity.ERROR, id,
-                    "中间捕获事件 " + id + " 用的是 timerEventDefinition（定时器捕获），"
-                            + "但它不是某个事件网关的分支。本引擎的定时器捕获"
-                            + "**只支持作为事件网关的分支** —— 那条路径有完整的竞速语义"
-                            + "（到点即算它赢了，其余分支作废）。"
-                            + "孤立的定时器捕获事件要的是另一条续跑路径，本引擎没有，"
-                            + "挂上去会得到一个永不响、也不报错的哑表。"
-                            + "要表达「等一会儿再继续」，请把它放在事件网关下，"
-                            + "与等消息 / 等信号的那几条分支并列");
-        } else if (node.isEscalationEvent()) {
-            // 升级抛事件与升级边界都已实现（第 26 轮），**只有捕获这一半没有** ——
-            // 它的机制与消息/信号捕获根本不同：捕获到升级时 token 已经停在这个节点上，
-            // 而 BPMN 要求的是「在原地**再长出一条** token 沿出线走下去」，
-            // 原 token 留在原地继续等它自己的事件。
-            // 现有三种捕获都是「把停着的 token 搬走」，直接套用会得到：
-            // 原 token 被搬走（它其实该继续等），且没有第二条 token 生成。
-            // 与其那样写出一个看起来能跑的错语义，不如部署期说清缺的是哪一块。
-            add(WfValidationIssue.Severity.ERROR, id,
-                    "中间捕获事件 " + id + " 用的是 escalationEventDefinition（升级捕获），"
-                            + "本实现暂不支持。**升级的抛事件与边界事件都已支持**，"
-                            + "缺的只有这一半：捕获到升级时 token 已经停在本节点上，"
-                            + "而 BPMN 要求的是「在原地再长出一条 token 沿出线走下去」，"
-                            + "原 token 留在原地继续等它自己的事件 —— "
-                            + "现有三种捕获都是「把停着的 token 搬走」，直接套用会得到"
-                            + "「原 token 被搬走且没有第二条」，看起来能跑而语义是错的。"
-                            + "要表达「超时未办就升级」，请把升级挂在待办节点的**边界事件**上"
-                            + "（cancelActivity=\"false\" 即非中断型：原待办继续办，"
-                            + "另起一条升级分支）");
-        } else if (!node.isSupportedGatewayBranch()) {
+        } else if (!node.isSupportedGatewayBranch() && !node.isEscalationEvent()) {
             add(WfValidationIssue.Severity.ERROR, id,
                     "中间捕获事件 " + id + " 用的是 " + describeUnsupportedCatch(node)
                             + "，本引擎目前只支持 messageEventDefinition、"
-                            + "signalEventDefinition，以及作为事件网关分支的 "
-                            + "timerEventDefinition");
+                            + "signalEventDefinition、timerEventDefinition 与 "
+                            + "escalationEventDefinition");
         }
         // 条件式事件的两条硬规矩
         validateConditionalEvent(id, node);
@@ -2054,56 +2055,6 @@ public class WfDefinitionValidator {
                             + "。这是死胡同，不是结束节点：结束节点只能是 endEvent / "
                             + "terminateEndEvent。token 办结到这个节点后会直接结束，"
                             + "子流程随后被当成正常完成，而作者画的那条后续路径一次都没跑");
-        }
-
-        // ---- 不支持嵌套 ----
-        // 理由不是"没实现"这么轻：内层 subProcess 的离开语义与外层不同 ——
-        // 它的出线只通向它自己内部，而"子流程结束了"这件事在 BPMN 里
-        // 没有任何结构标记能指出是哪一个 endEvent 属于内层、哪一个属于外层。
-        // 猜错的后果是内联内容被静默跳过或流程死循环，两者都不报错。
-        List<String> nested = new ArrayList<>();
-        for (WfNode child : children) {
-            if (child.getType() == WfNodeType.SUB_PROCESS
-                    || child.getType() == WfNodeType.TRANSACTION) {
-                nested.add(child.getId());
-            }
-        }
-        if (!nested.isEmpty()) {
-            add(WfValidationIssue.Severity.ERROR, node.getId(),
-                    label + " " + node.getId() + " 里又嵌了 subProcess / transaction: " + nested
-                            + "。本引擎不支持嵌套的内联容器：内层容器的结束点"
-                            + "在 BPMN 里没有结构标记能与其他结束事件区分开，"
-                            + "引擎无法判断该在哪一层跳出。请改用 callActivity 指向独立流程定义");
-        }
-
-        // ---- 不支持边界事件挂在容器上 ----
-        // token 一进入 subProcess 就被推进到内联起始节点，此后它<b>不在</b>
-        // 容器节点上。而 WfRuntimeService#fireEventBoundary 有一道硬闸门：
-        // token 必须仍停在宿主节点上才触发。放宽它要重新定义"打断"的对象，
-        // 语义风险远大于本轮的收益，所以部署期直接挡掉。
-        //
-        // 判据是 <b>attachedToRef（它挂在谁身上）</b>，不是 nestedIn（它在 XML 里写在谁里面）。
-        // 这两者对同一个 boundaryEvent 可以是<b>不同的答案</b>，而那种写法不止一种：
-        // BPMN 允许 boundaryEvent 写在宿主活动内部（nestedIn == 宿主），
-        // 也允许写在 subProcess 层级下、用 attachedToRef 指回内层的某个活动
-        // （nestedIn == 该 subProcess）—— 后者是 Camunda Modeler 导出的常见形状。
-        // 按 nestedIn 判的话，子流程里的活动挂超时边界这种完全正常的写法会被判非法，
-        // 而同一张图只要把 boundaryEvent 挪到容器外面就又能过了：
-        // 图没变、语义没变，结论却相反，作者无从判断该怎么改。
-        List<String> boundaries = new ArrayList<>();
-        for (WfNode candidate : definition.getNodes()) {
-            if (candidate != null
-                    && candidate.getType() == WfNodeType.BOUNDARY_EVENT
-                    && node.getId().equals(candidate.getAttachedToRef())) {
-                boundaries.add(candidate.getId());
-            }
-        }
-        if (!boundaries.isEmpty()) {
-            add(WfValidationIssue.Severity.ERROR, node.getId(),
-                    label + " 上不能挂边界事件: " + boundaries
-                            + "。token 进入容器后立即被推进到内联起始节点，"
-                            + "此后不再停留在容器上，而边界事件要求 token 仍停在宿主节点才触发。"
-                            + "放到内联的某个具体活动上即可；超时/异常的处理请放到该活动上");
         }
 
         // ---- 画了内联内容又配 calledElementKey ----

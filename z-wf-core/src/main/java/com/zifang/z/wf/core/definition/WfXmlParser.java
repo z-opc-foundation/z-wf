@@ -558,7 +558,11 @@ public class WfXmlParser {
         }
         Element compensateDef = childElement(element, "compensateEventDefinition");
         if (compensateDef != null) {
-            node.getProperties().put(WfNode.PROPERTY_COMPENSATION_BOUNDARY, Boolean.TRUE);
+            if (resolved == WfNodeType.THROW_EVENT) {
+                node.getProperties().put(WfNode.PROPERTY_COMPENSATION_THROW, Boolean.TRUE);
+            } else {
+                node.getProperties().put(WfNode.PROPERTY_COMPENSATION_BOUNDARY, Boolean.TRUE);
+            }
             String activityRef = attr(compensateDef, "activityRef");
             if (activityRef != null) {
                 node.getProperties().put(WfNode.PROPERTY_COMPENSATION_ACTIVITY_REF, activityRef);

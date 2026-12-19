@@ -30,11 +30,14 @@ import com.zifang.z.wf.core.hook.WfHookDispatcher;
 import com.zifang.z.wf.core.model.WfActivityInstance;
 import com.zifang.z.wf.core.model.WfExecution;
 import com.zifang.z.wf.core.model.WfProcessInstance;
+import com.zifang.z.wf.core.model.WfJob;
 import com.zifang.z.wf.core.model.WfProcessStatus;
 import com.zifang.z.wf.core.model.WfTask;
 import com.zifang.z.wf.core.persistence.InMemoryWorkflowPersistence;
+import com.zifang.z.wf.core.persistence.WfJobQuery;
 import com.zifang.z.wf.core.persistence.WfTaskQuery;
 import com.zifang.z.wf.core.service.WfDelegateRegistry;
+import com.zifang.z.wf.core.service.WfJobService;
 import com.zifang.z.wf.core.service.WfRepositoryService;
 import com.zifang.z.wf.core.service.WfRuntimeService;
 
@@ -232,15 +235,18 @@ class WfEmbeddedSubProcessTest {
      * 此后不再停留在容器上，而 {@code fireEventBoundary} 要求 token 仍停在宿主才触发。
      */
     private static final String BOUNDARY_ON_SUB_BPMN = EMBEDDED_BPMN
-            .replace("      <startEvent id=\"iStart\"/>\n",
-                    "      <boundaryEvent id=\"onTimeout\" attachedToRef=\"sp\">\n"
-                            + "        <timerEventDefinition><timeDuration>PT30M</timeDuration>"
+            .replace("    <userTask id=\"after\" name=\"子流程之后\" zifang:assignee=\"carol\"/>\n",
+                    "    <boundaryEvent id=\"onTimeout\" attachedToRef=\"sp\">\n"
+                            + "      <timerEventDefinition><timeDuration>PT30M</timeDuration>"
                             + "</timerEventDefinition>\n"
-                            + "      </boundaryEvent>\n"
-                            + "      <startEvent id=\"iStart\"/>\n")
-            .replace("      <sequenceFlow id=\"if3\" sourceRef=\"iSvc\" targetRef=\"iEnd\"/>\n",
-                    "      <sequenceFlow id=\"if3\" sourceRef=\"iSvc\" targetRef=\"iEnd\"/>\n"
-                            + "      <sequenceFlow id=\"if4\" sourceRef=\"onTimeout\" targetRef=\"iEnd\"/>\n")
+                            + "    </boundaryEvent>\n"
+                            + "    <userTask id=\"rescue\" name=\"超时补救\" zifang:assignee=\"carol\"/>\n"
+                            + "    <endEvent id=\"eTimeout\"/>\n"
+                            + "    <userTask id=\"after\" name=\"子流程之后\" zifang:assignee=\"carol\"/>\n")
+            .replace("    <sequenceFlow id=\"f4\" sourceRef=\"after\" targetRef=\"e1\"/>\n",
+                    "    <sequenceFlow id=\"f4\" sourceRef=\"after\" targetRef=\"e1\"/>\n"
+                            + "    <sequenceFlow id=\"fTimeout\" sourceRef=\"onTimeout\" targetRef=\"rescue\"/>\n"
+                            + "    <sequenceFlow id=\"fRescue\" sourceRef=\"rescue\" targetRef=\"eTimeout\"/>\n")
             .replace("id=\"embeddedProcess\"", "id=\"boundaryOnSubProcess\"");
 
     /** 既画了内联内容又配 calledElementKey：两者互斥，引擎只认内联。 */
@@ -616,19 +622,36 @@ class WfEmbeddedSubProcessTest {
     }
 
     @Test
-    @DisplayName("校验拦下：内联子流程里又嵌了 subProcess")
-    void nestedSubProcessIsRejected() {
-        WfDefinition definition = new WfXmlParser().parse(NESTED_SUB_BPMN);
-        assertTrue(hasError(definition, "又嵌了 subProcess"), "应当报出嵌套内联子流程");
-        assertThrows(WfDefinitionException.class, () -> repository.deploy(definition));
+    @DisplayName("嵌套内联子流程：内层跑完后依次回到外层与主流程")
+    void nestedSubProcessRunsThroughBothLayers() {
+        String pid = start(NESTED_SUB_BPMN);
+        assertNotNull(taskAt(pid, "nTask"), "应当停在内层子流程的任务上，当前待办 " + openTasks(pid));
+        complete(pid, "nTask", "bob");
+        assertNotNull(taskAt(pid, "after"), "内层与外层都结束后应回到主流程并停在 after，当前待办 "
+                + openTasks(pid));
     }
 
     @Test
-    @DisplayName("校验拦下：边界事件挂在 subProcess 上")
-    void boundaryEventOnSubProcessIsRejected() {
-        WfDefinition definition = new WfXmlParser().parse(BOUNDARY_ON_SUB_BPMN);
-        assertTrue(hasError(definition, "不能挂边界事件"), "应当报出容器上挂了边界事件");
-        assertThrows(WfDefinitionException.class, () -> repository.deploy(definition));
+    @DisplayName("边界事件挂在 subProcess 上：超时打断内层待办并走补救分支")
+    void boundaryEventOnSubProcessInterruptsInnerTask() {
+        String pid = start(BOUNDARY_ON_SUB_BPMN);
+        complete(pid, "before", "alice");
+        assertNotNull(taskAt(pid, "iTask"), "进入子流程后应停在内层任务上");
+        WfJob job = null;
+        for (WfJob candidate : repo.queryJobs(new WfJobQuery()
+                .setProcessInstanceId(pid).setPageNum(1).setPageSize(50))) {
+            if ("onTimeout".equals(candidate.getElementId())) {
+                job = candidate;
+            }
+        }
+        assertNotNull(job, "进入容器时应当挂上容器级边界事件定时器");
+        assertNotNull(job.getDuedate());
+        assertEquals(1, new WfJobService(repo, runtime)
+                .executeDueJobs(new java.util.Date(job.getDuedate().getTime() + 1000)));
+        assertNull(taskAt(pid, "iTask"), "容器被打断后内层待办应作废");
+        assertNotNull(taskAt(pid, "rescue"), "应沿容器边界事件走到补救任务");
+        complete(pid, "rescue", "carol");
+        assertEquals(WfProcessStatus.COMPLETED, repo.findProcessInstance(pid).getStatus());
     }
 
     @Test

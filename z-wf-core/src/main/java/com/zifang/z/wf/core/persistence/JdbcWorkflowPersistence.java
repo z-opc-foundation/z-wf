@@ -2798,7 +2798,7 @@ public class JdbcWorkflowPersistence implements WfPersistence {
             select.append(" AND (LOCKED_BY IS NULL OR LOCKED_BY='' OR LOCK_AT < ?)");
             args.add(timestamp(staleBefore));
         }
-        select.append(" ORDER BY CREATE_TIME ASC, JOB_ID ASC LIMIT ?");
+        select.append(" ORDER BY PRIORITY DESC, CREATE_TIME ASC, JOB_ID ASC LIMIT ?");
         args.add(maxTasks);
 
         List<String> ids = queryList(select.toString(), args.toArray(),

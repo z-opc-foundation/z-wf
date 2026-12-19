@@ -171,6 +171,32 @@ class WfCompensationTest {
                             + "    <sequenceFlow id=\"f6\" sourceRef=\"merge\" targetRef=\"eTerm\"/>\n")
                     .replace("id=\"twoBranches\"", "id=\"bothDone\"");
 
+    /** 显式补偿中间抛出事件：做完 win 后主动补偿，然后继续走到 after。 */
+    private static final String EXPLICIT_THROW_BPMN =
+            "<definitions xmlns=\"" + NS + "\" xmlns:zifang=\"https://zifang.com/bpmn\""
+            + " targetNamespace=\"x\">\n"
+            + "  <process id=\"explicitThrow\" isExecutable=\"true\">\n"
+            + "    <startEvent id=\"s1\"/>\n"
+            + "    <userTask id=\"win\" name=\"甲\" zifang:assignee=\"alice\">\n"
+            + "      <boundaryEvent id=\"beA\" attachedToRef=\"win\">\n"
+            + "        <compensateEventDefinition/>\n"
+            + "      </boundaryEvent>\n"
+            + "    </userTask>\n"
+            + "    <intermediateThrowEvent id=\"throwComp\">\n"
+            + "      <compensateEventDefinition/>\n"
+            + "    </intermediateThrowEvent>\n"
+            + "    <userTask id=\"after\" name=\"继续\" zifang:assignee=\"bob\"/>\n"
+            + "    <endEvent id=\"eEnd\"/>\n"
+            + "    <serviceTask id=\"undoA\" name=\"退甲\""
+            + " isForCompensation=\"true\" zifang:delegateExpression=\"record\"/>\n"
+            + "    <sequenceFlow id=\"f1\" sourceRef=\"s1\" targetRef=\"win\"/>\n"
+            + "    <sequenceFlow id=\"f2\" sourceRef=\"win\" targetRef=\"throwComp\"/>\n"
+            + "    <sequenceFlow id=\"f3\" sourceRef=\"throwComp\" targetRef=\"after\"/>\n"
+            + "    <sequenceFlow id=\"f4\" sourceRef=\"after\" targetRef=\"eEnd\"/>\n"
+            + "    <association id=\"aA\" sourceRef=\"beA\" targetRef=\"undoA\"/>\n"
+            + "  </process>\n"
+            + "</definitions>\n";
+
     private InMemoryWorkflowPersistence repo;
     private WfRepositoryService repository;
     private WfRuntimeService runtime;
@@ -429,5 +455,23 @@ class WfCompensationTest {
                             || expected.getMessage().contains("可执行的活动"),
                     "报错要说清是补偿处理器的问题。实际: " + expected.getMessage());
         }
+    }
+
+    @Test
+    @DisplayName("显式补偿中间抛出事件：执行补偿处理器后继续往下走")
+    void explicitCompensationThrowRunsHandlerAndContinues() {
+        WfDefinition definition = deploy(EXPLICIT_THROW_BPMN);
+        String pid = start(definition);
+        WfTask win = taskOf(pid, "win");
+        assertNotNull(win);
+        complete(win);
+
+        assertEquals(1, calls.size(), "抛出补偿事件应当执行一次处理器，实际 " + calls);
+        assertEquals("undoA", calls.get(0));
+        WfCompensationEntry entry = registrations(pid).get(0);
+        assertTrue(entry.isDone(), "显式补偿后登记项应标记完成");
+        WfTask after = taskOf(pid, "after");
+        assertNotNull(after, "补偿完成后应继续推进到 after");
+        assertEquals(WfProcessStatus.ACTIVE, repo.findProcessInstance(pid).getStatus());
     }
 }

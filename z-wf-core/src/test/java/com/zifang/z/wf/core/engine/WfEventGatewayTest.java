@@ -148,7 +148,7 @@ class WfEventGatewayTest {
 
     /**
      * <b>孤立的</b>定时器捕获事件：流程里直接写一个"等 5 分钟再继续"的节点，
-     * 不经事件网关。它仍然被部署期拒绝 —— 理由见 {@link #standaloneTimerCatchIsRejected}。
+     * 不经事件网关。
      */
     private static final String STANDALONE_TIMER_BPMN =
             "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
@@ -373,46 +373,32 @@ class WfEventGatewayTest {
     }
 
     @Test
-    @DisplayName("绕过部署期时，孤立的定时器捕获事件在引擎侧被拦下，且不挂出哑定时器")
-    void runtimeRefusesStandaloneTimerCatch() {
-        // 直接 startProcessInstance 验不到这一点：它自己也跑校验器，抛的是
-        // WfDefinitionException，与引擎侧那道闸门不是同一条路径。
-        // 真正要模拟的是「部署期看到的是好的、运行期看到的是坏的」——
-        // 与下面那条多入线的用例同一手法：持久化装饰器在每次读取时把网关换成普通节点，
-        // 于是部署期通过、运行期那个捕获事件不再是网关分支
-        NonGatewayFlowRepo doctored = new NonGatewayFlowRepo();
-        doctored.initialize();
-        WfRepositoryService repo2 = new WfRepositoryService(doctored);
-        WfRuntimeService runtime2 = new WfRuntimeService(repo2, doctored, new WfEngine(),
-                new WfHookDispatcher());
-        WfDefinition deployed = repo2.deploy(new WfXmlParser().parse(TIMER_CATCH_BPMN));
-        // 关键：**从持久化里把定义读回来再启动**，传进 startProcessInstance 的必须
-        // 是运行期真正会看到的那一份。引擎那道闸门（eventCatchJob）判的是
-        // 启动时手里的 WfDefinition 对象，不是自己去仓储重读 ——
-        // 而 InMemoryWorkflowPersistence#findDefinition 返回的是副本（走 codec），
-        // 所以部署时传进去的那个原对象是"干净"的，直接拿来启动等于没绕过部署期
-        WfDefinition atRuntime = doctored.findDefinition(
-                deployed.getKey(), deployed.getVersion());
-        assertNotSame(deployed, atRuntime,
-                "读回来的必须是副本：InMemoryWorkflowPersistence#findDefinition 走 codec，"
-                        + "返回的就是同一个对象就说明这条用例根本没绕过部署期");
-        String pid = runtime2.startProcessInstance(atRuntime, "BIZ-" + System.nanoTime(),
+    @DisplayName("孤立的定时器捕获事件：到点后继续走到下一个节点")
+    void standaloneTimerCatchFiresWhenDue() {
+        WfDefinition definition = repository.deploy(new WfXmlParser().parse(STANDALONE_TIMER_BPMN));
+        String pid = runtime.startProcessInstance(definition, "BIZ-" + System.nanoTime(),
                 "alice", null, new HashMap<String, Object>());
+        assertEquals(WfProcessStatus.ACTIVE, repo.findProcessInstance(pid).getStatus(),
+                "启动后应停在等待节点上");
+        assertTrue(openTasks(pid).isEmpty(), "还没到点，不该有后续待办");
+        List<WfJob> timers = timerJobsOf(pid);
+        assertEquals(1, timers.size(), "应当挂出一个定时器 job，实际 " + timers);
+        assertEquals("justWait", timers.get(0).getElementId());
+        assertNotNull(timers.get(0).getDuedate());
 
-        // 引擎侧那道闸门是 WfEngine#fail：把实例停成「内部终止 + 写明原因」，
-        // 而不是抛 —— 它守的是运行期，运行期不该让整批任务崩掉
-        WfProcessInstance instance = doctored.findProcessInstance(pid);
-        assertEquals(WfProcessStatus.INTERNALLY_TERMINATED, instance.getStatus(),
-                "绕过了部署期也必须在引擎侧被拦下。实际 " + instance.getStatus());
-        assertTrue(String.valueOf(instance.getDeleteReason())
-                        .contains("不是本引擎等得住的事件网关分支"),
-                "要把原因写进实例：运维在列表里看到这条单子停了，得知道卡在哪。实际 "
-                        + instance.getDeleteReason());
-        // 关键：**不许留下任何等待中的 job**。
-        // 挂一个永不响的定时器的话，流程不是"停"，而是"永远等下去且没人管" ——
-        // 后者比前者难查得多，因为它连一条报错线索都不留
-        assertTrue(timerJobsOf(pid).isEmpty(),
-                "被拦下时不得挂出哑定时器。实际 " + timerJobsOf(pid));
+        assertEquals(0, new WfJobService(repo, runtime)
+                .executeDueJobs(new Date(timers.get(0).getDuedate().getTime() - 1000)));
+        assertEquals(WfProcessStatus.ACTIVE, repo.findProcessInstance(pid).getStatus());
+        assertTrue(openTasks(pid).isEmpty());
+
+        assertEquals(1, new WfJobService(repo, runtime)
+                .executeDueJobs(new Date(timers.get(0).getDuedate().getTime() + 1000)));
+        assertEquals(WfProcessStatus.ACTIVE, repo.findProcessInstance(pid).getStatus(),
+                "到点后应推进到 afterWait，而不是直接结束");
+        List<WfTask> open = openTasks(pid);
+        assertEquals(1, open.size(), "到点后应生成 afterWait 待办，实际 " + open);
+        assertEquals("afterWait", open.get(0).getDefinitionId());
+        assertTrue(timerJobsOf(pid).isEmpty(), "定时器触发后 job 应被清掉");
     }
 
     @Test
@@ -632,13 +618,13 @@ class WfEventGatewayTest {
     }
 
     @Test
-    @DisplayName("孤立的定时器捕获事件：部署期仍报错，并说清差的是哪一块")
-    void standaloneTimerCatchIsRejected() {
+    @DisplayName("孤立的定时器捕获事件：部署期放行")
+    void standaloneTimerCatchDeploys() {
         List<WfValidationIssue> issues = validate(STANDALONE_TIMER_BPMN);
-        assertTrue(hasErrorAbout(issues, "只支持作为事件网关的分支"),
-                "应当报「不是网关分支」。实际 " + messages(issues));
-        assertTrue(hasErrorAbout(issues, "永不响"),
-                "要说出后果：挂上去会得到一个永不响、也不报错的哑表。实际 " + messages(issues));
+        for (WfValidationIssue issue : issues) {
+            assertTrue(issue.getSeverity() != WfValidationIssue.Severity.ERROR,
+                    "孤立的定时器捕获事件是合法写法，不该报 ERROR：" + issue.getMessage());
+        }
     }
 
     @Test
@@ -752,27 +738,6 @@ class WfEventGatewayTest {
                 () -> runtime2.triggerMessage("bossApprove", pid, "boss", null, "批了"));
         assertTrue(ex.getMessage().contains("2 条入线"),
                 "报错要说清是入线不唯一。实际 " + ex.getMessage());
-    }
-
-    /**
-     * 每次读取定义时把网关换成普通节点，让那个定时器捕获事件不再是网关分支。
-     *
-     * <p>模拟的是"部署期校验看到的是好的、运行期看到的是坏的"。
-     */
-    private static final class NonGatewayFlowRepo extends InMemoryWorkflowPersistence {
-
-        @Override
-        public synchronized WfDefinition findDefinition(String key, int version) {
-            WfDefinition definition = super.findDefinition(key, version);
-            if (definition != null && "timerCatchProcess".equals(key)) {
-                WfNode gateway = definition.node("eg");
-                if (gateway != null) {
-                    gateway.setType(WfNodeType.PARALLEL_GATEWAY);
-                }
-                definition.buildIndex();
-            }
-            return definition;
-        }
     }
 
     /** 每次读取定义时给捕获事件多塞一条入线，模拟"运行期看到的定义被改坏"。 */

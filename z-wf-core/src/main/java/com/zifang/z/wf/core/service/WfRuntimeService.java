@@ -1232,9 +1232,30 @@ public class WfRuntimeService implements WfSubProcessLauncher {
             // 先删再触发：并发触发器抢同一条订阅时，
             // 后到的那个会看到任务不在宿主节点上而安全跳过，而不是把补偿分支走两遍
             persistence.deleteJob(job.getId());
-            WfProcessInstance instance = fireEventBoundary(job, type.outcomePrefix()
-                    + type.getLabel() + " [" + wanted + "]"
-                    + (comment == null ? "" : "：" + comment));
+            String reason = type.outcomePrefix() + type.getLabel() + " [" + wanted + "]"
+                    + (comment == null ? "" : "：" + comment);
+            WfProcessInstance instance = null;
+            if (type == WfJobType.ESCALATION) {
+                WfProcessInstance probe = persistence.findProcessInstance(job.getProcessInstanceId());
+                WfNode escalationNode = probe == null || probe.getStatus() == null
+                        || probe.getStatus().isTerminal() ? null
+                        : definitionOf(probe).node(job.getElementId());
+                if (escalationNode != null
+                        && escalationNode.getType() == WfNodeType.INTERMEDIATE_CATCH_EVENT) {
+                    try {
+                        if (fireEventGatewayBranch(job, userId, reason)) {
+                            instance = requireInstance(job.getProcessInstanceId());
+                        }
+                    } catch (WfConditionalEventBlockedException blocked) {
+                        log.info("升级捕获事件 {} 条件不成立，跳过本次触发：{}",
+                                escalationNode.getId(), blocked.getMessage());
+                    }
+                } else {
+                    instance = fireEventBoundary(job, reason);
+                }
+            } else {
+                instance = fireEventBoundary(job, reason);
+            }
             if (instance != null) {
                 advanced.add(instance);
             }
@@ -1913,8 +1934,14 @@ public class WfRuntimeService implements WfSubProcessLauncher {
         // 比如人已经办完、token 已进入下一节点，只是 job 撤得慢了一步。
         WfExecution execution = job.getExecutionId() != null
                 ? persistence.findExecution(job.getExecutionId()) : null;
-        if (execution == null || execution.isEnded()
-                || !job.getAttachedToRef().equals(execution.getActivityId())) {
+        WfNode hostNode = definition.node(job.getAttachedToRef());
+        boolean inlineContainerHost = hostNode != null && definition.isInlineSubProcess(hostNode);
+        boolean onHost = execution != null && !execution.isEnded()
+                && job.getAttachedToRef().equals(execution.getActivityId());
+        boolean insideContainer = execution != null && !execution.isEnded()
+                && inlineContainerHost && isActivityWithinInlineContainer(
+                        definition, execution.getActivityId(), hostNode.getId());
+        if (execution == null || execution.isEnded() || (!onHost && !insideContainer)) {
             fireJobExecuted(definition, instance.getId(), job, false);
             log.info("job {} 触发时 token 已不在宿主节点 {} 上（当前 {}），"
                             + "按已办结处理，不触发边界事件",
@@ -1944,13 +1971,23 @@ public class WfRuntimeService implements WfSubProcessLauncher {
         // 宿主节点上的待办作废：人已经被打断了，待办还挂着只会让人以为还能办。
         // **parallelMultiple="true" 时只撤本实例那一条** —— 其余实例不受影响，
         // 它们的待办必须还能办。
-        WfNode hostNode = definition.node(job.getAttachedToRef());
         boolean perInstance = boundary.isParallelMultiple()
                 && hostNode != null && hostNode.isMultiInstance();
-        cancelOpenTasks(instance.getId(), job.getAttachedToRef(),
-                perInstance ? job.getExecutionId() : null);
+        if (insideContainer) {
+            Set<String> scopeActivities = new LinkedHashSet<>();
+            collectInlineActivities(definition, hostNode.getId(), scopeActivities);
+            for (String activityId : scopeActivities) {
+                cancelOpenTasks(instance.getId(), activityId, null);
+            }
+        } else {
+            cancelOpenTasks(instance.getId(), job.getAttachedToRef(),
+                    perInstance ? job.getExecutionId() : null);
+        }
 
         WfContext context = contextForError(instance, definition, execution, null);
+        if (insideContainer) {
+            destroyContainerTokens(context, definition, execution, hostNode.getId());
+        }
         // 多实例宿主上还要**销毁其余实例的 token**，否则它们永远停在那儿。
         // 必须在 startFrom 之前做：下游的汇合判定与实例终态判定读的都是
         // 「还有没有活跃 token」，带着这些残留 token 往下走会让整条补偿分支
@@ -1971,6 +2008,52 @@ public class WfRuntimeService implements WfSubProcessLauncher {
         // 历史还没记），于是"这个 job 触发后流程走到哪了"这类统计永远差一步
         fireJobExecuted(definition, instance.getId(), job, true);
         return instance;
+    }
+
+    /** 这个节点是否（递归）落在指定内联容器的子图里；容器自身不算。 */
+    private boolean isActivityWithinInlineContainer(WfDefinition definition,
+                                                    String activityId, String containerId) {
+        if (activityId == null || containerId == null) {
+            return false;
+        }
+        String scope = definition.inlineScopeOf(activityId);
+        while (scope != null && !scope.isEmpty()) {
+            if (containerId.equals(scope)) {
+                return true;
+            }
+            scope = definition.inlineScopeOf(scope);
+        }
+        return false;
+    }
+
+    /** 收集一个内联容器里的全部活动 id（含嵌套容器里的）。 */
+    private void collectInlineActivities(WfDefinition definition, String containerId,
+                                         Set<String> out) {
+        for (WfNode child : definition.inlineChildrenOf(containerId)) {
+            out.add(child.getId());
+            if (definition.isInlineSubProcess(child)) {
+                collectInlineActivities(definition, child.getId(), out);
+            }
+        }
+    }
+
+    /** 容器被中断型边界事件打断时，收掉容器内其余尚在运行的 token 及其 job。 */
+    private void destroyContainerTokens(WfContext context, WfDefinition definition,
+                                        WfExecution execution, String containerId) {
+        for (WfExecution other : context.getProcessExecutions()) {
+            if (other == null || other.isEnded()) {
+                continue;
+            }
+            if (other.getId() != null && other.getId().equals(execution.getId())) {
+                continue;
+            }
+            if (!isActivityWithinInlineContainer(definition, other.getActivityId(), containerId)) {
+                continue;
+            }
+            other.setState(WfExecution.State.ENDED);
+            context.markTouched(other);
+            persistence.deleteJobsByExecution(other.getId());
+        }
     }
 
     /**
@@ -2438,6 +2521,19 @@ public class WfRuntimeService implements WfSubProcessLauncher {
      */
     public WfProcessInstance completeExternalTask(String jobId, String workerId,
                                                    Map<String, Object> variables) {
+        return completeExternalTask(jobId, workerId, variables, null);
+    }
+
+    /**
+     * 外部任务完成（带局部变量）。
+     *
+     * <p>{@code localVariables} 只写在 token 本身，不覆盖流程实例级变量；
+     * 它们随 token 后续流转继续对该 token 可见。流程变量先合并，
+     * 局部变量后合并，保证同一 token 上的局部值胜出。
+     */
+    public WfProcessInstance completeExternalTask(String jobId, String workerId,
+                                                   Map<String, Object> variables,
+                                                   Map<String, Object> localVariables) {
         com.zifang.z.wf.core.model.WfJob job = persistence.findJob(jobId);
         if (job == null) {
             throw new WfEngineException("外部任务不存在: " + jobId);
@@ -2464,6 +2560,12 @@ public class WfRuntimeService implements WfSubProcessLauncher {
         }
         if (variables != null && !variables.isEmpty()) {
             instance.getVariables().putAll(variables);
+        }
+        if (localVariables != null && !localVariables.isEmpty()) {
+            if (token.getVariables() == null) {
+                token.setVariables(new HashMap<String, Object>());
+            }
+            token.getVariables().putAll(localVariables);
         }
         recordComment(instance.getId(), workerId, "external",
                 "外部任务 [" + job.getTopic() + "] 完成"
@@ -2859,7 +2961,43 @@ public class WfRuntimeService implements WfSubProcessLauncher {
         // 历史级别随这一次推进走下去（第 42 轮）：活动的登记发生在引擎内部，
         // 闸门必须在这一层的上下文里，service 层拦不到
         context.setHistoryLevel(historyLevel);
+        context.setCompensationThrowHandler(this::applyExplicitCompensations);
         return context;
+    }
+
+    /**
+     * 执行 {@code intermediateThrowEvent + compensateEventDefinition} 请求的补偿。
+     * 在抛出节点离开前同步跑完，保证「先退后进」。
+     */
+    private void applyExplicitCompensations(WfContext context) {
+        if (context.getCompensationThrowRequests().isEmpty()) {
+            return;
+        }
+        saveCompensations(context);
+        WfProcessInstance instance = context.getProcessInstance();
+        if (instance == null || instance.getId() == null) {
+            return;
+        }
+        String processInstanceId = instance.getId();
+        List<WfCompensationEntry> entries = persistence.findCompensations(processInstanceId);
+        if (entries == null || entries.isEmpty()) {
+            return;
+        }
+        for (String[] request : context.getCompensationThrowRequests()) {
+            String targetRef = request[0];
+            String scope = request[1] == null ? "" : request[1];
+            for (int i = entries.size() - 1; i >= 0; i--) {
+                WfCompensationEntry entry = entries.get(i);
+                if (entry.isDone() || !scope.equals(nullToEmpty(entry.getScope()))) {
+                    continue;
+                }
+                if (targetRef != null && !targetRef.trim().isEmpty()
+                        && !targetRef.trim().equals(entry.getActivityId())) {
+                    continue;
+                }
+                compensateOne(context, instance, entry);
+            }
+        }
     }
 
     private WfContext contextForError(WfProcessInstance instance, WfDefinition definition,

@@ -734,6 +734,11 @@ public class WfDefinition implements Serializable {
             return null;
         }
         if (isInlineContainerNode(container)) {
+            // 边界事件挂在容器自身上时，它属于容器外层的图，而不是容器内部子图
+            if (node.getType() == WfNodeType.BOUNDARY_EVENT
+                    && container.getId().equals(node.getAttachedToRef())) {
+                return inlineScopeOf(container.getId());
+            }
             return nested;
         }
         // 容器不是内联容器 ⇒ 这是挂在某个活动上的 boundaryEvent，归属按<b>宿主</b>算。

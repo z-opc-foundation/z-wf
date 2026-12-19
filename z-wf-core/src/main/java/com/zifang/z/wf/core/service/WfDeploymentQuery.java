@@ -45,6 +45,15 @@ public class WfDeploymentQuery {
     /** 停用状态筛选；{@code null} 不限。 */
     private Boolean suspended;
 
+    /** 版本号精确匹配；{@code null} 不限。 */
+    private Integer version;
+
+    /** 版本号下界（含）；{@code null} 不限。 */
+    private Integer versionFrom;
+
+    /** 版本号上界（含）；{@code null} 不限。 */
+    private Integer versionTo;
+
     /** 是否默认流程定义；{@code null} 不限。 */
     private Boolean defaultDefinition;
 
@@ -134,6 +143,33 @@ public class WfDeploymentQuery {
         return this;
     }
 
+    public Integer getVersion() {
+        return version;
+    }
+
+    public WfDeploymentQuery setVersion(Integer version) {
+        this.version = version;
+        return this;
+    }
+
+    public Integer getVersionFrom() {
+        return versionFrom;
+    }
+
+    public WfDeploymentQuery setVersionFrom(Integer versionFrom) {
+        this.versionFrom = versionFrom;
+        return this;
+    }
+
+    public Integer getVersionTo() {
+        return versionTo;
+    }
+
+    public WfDeploymentQuery setVersionTo(Integer versionTo) {
+        this.versionTo = versionTo;
+        return this;
+    }
+
     public Date getDeployedFrom() {
         return deployedFrom;
     }
@@ -191,6 +227,10 @@ public class WfDeploymentQuery {
      * "只有某一对区间写反时静默返回空集"，排查时几乎不会怀疑到区间写反。
      */
     public WfDeploymentQuery assertConsistent() {
+        if (versionFrom != null && versionTo != null && versionTo < versionFrom) {
+            throw new WfEngineException("版本号的上界小于下界: from=" + versionFrom
+                    + " to=" + versionTo + "。上界含端点，请确认两个值没有写反");
+        }
         if (deployedFrom != null && deployedTo != null && deployedTo.before(deployedFrom)) {
             throw new WfEngineException("部署时间的上界早于下界: from="
                     + deployedFrom.getTime() + " to=" + deployedTo.getTime()

@@ -59,8 +59,30 @@ public class WfExternalTaskController {
             throw new com.zifang.z.wf.core.service.WfEngineException("请求体不能为空");
         }
         WfProcessInstance instance = externalTaskService.complete(taskId,
-                request.getWorkerId(), request.getVariables());
+                request.getWorkerId(), request.getVariables(), request.getLocalVariables());
         return Result.success(toInstanceView(instance));
+    }
+
+    @PostMapping("/{taskId}/priority")
+    @BizApi(summary = "setPriority", description = "", tags = { "z-wf" })
+    public Result<Void> setPriority(@PathVariable @BizParam(name = "taskId", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.PATH) String taskId,
+                                    @RequestBody @BizParam(name = "request", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.BODY) PriorityRequest request) {
+        if (request == null || request.getPriority() == null) {
+            throw new com.zifang.z.wf.core.service.WfEngineException("请求体与 priority 不能为空");
+        }
+        externalTaskService.setPriority(taskId, request.getWorkerId(), request.getPriority());
+        return Result.success();
+    }
+
+    @PostMapping("/{taskId}/local-variables")
+    @BizApi(summary = "setVariablesLocal", description = "", tags = { "z-wf" })
+    public Result<Void> setVariablesLocal(@PathVariable @BizParam(name = "taskId", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.PATH) String taskId,
+                                          @RequestBody @BizParam(name = "request", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.BODY) LocalVariablesRequest request) {
+        if (request == null) {
+            throw new com.zifang.z.wf.core.service.WfEngineException("请求体不能为空");
+        }
+        externalTaskService.setVariablesLocal(taskId, request.getWorkerId(), request.getVariables());
+        return Result.success();
     }
 
     @PostMapping("/{taskId}/fail")
@@ -179,6 +201,59 @@ public class WfExternalTaskController {
 
     /** 交差请求。 */
     public static class CompleteRequest {
+        private String workerId;
+        private Map<String, Object> variables;
+        private Map<String, Object> localVariables;
+
+        public String getWorkerId() {
+            return workerId;
+        }
+
+        public void setWorkerId(String workerId) {
+            this.workerId = workerId;
+        }
+
+        public Map<String, Object> getVariables() {
+            return variables;
+        }
+
+        public void setVariables(Map<String, Object> variables) {
+            this.variables = variables;
+        }
+
+        public Map<String, Object> getLocalVariables() {
+            return localVariables;
+        }
+
+        public void setLocalVariables(Map<String, Object> localVariables) {
+            this.localVariables = localVariables;
+        }
+    }
+
+    /** 优先级修改请求。 */
+    public static class PriorityRequest {
+        private String workerId;
+        private Integer priority;
+
+        public String getWorkerId() {
+            return workerId;
+        }
+
+        public void setWorkerId(String workerId) {
+            this.workerId = workerId;
+        }
+
+        public Integer getPriority() {
+            return priority;
+        }
+
+        public void setPriority(Integer priority) {
+            this.priority = priority;
+        }
+    }
+
+    /** 局部变量写入请求。 */
+    public static class LocalVariablesRequest {
         private String workerId;
         private Map<String, Object> variables;
 

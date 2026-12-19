@@ -313,8 +313,8 @@ class WfEscalationTest {
     // ==================== 部署期挡住 ====================
 
     @Test
-    @DisplayName("升级捕获事件部署期就报错，并说清缺的是哪一块")
-    void escalationCatchIsRejectedAtDeployTime() {
+    @DisplayName("升级捕获中间事件：等升级码到达后 token 继续往前走")
+    void escalationCatchAdvancesWhenEscalated() {
         String xml = NS
                 + "  <process id=\"escCatch\" isExecutable=\"true\">\n"
                 + "    <startEvent id=\"s\"/>\n"
@@ -327,14 +327,19 @@ class WfEscalationTest {
                 + "  </process>\n"
                 + NS_END;
 
-        WfDefinitionException ex = assertThrows(WfDefinitionException.class,
-                () -> repository.deployXml(xml, "escCatch"));
-        assertTrue(ex.getMessage().contains("暂不支持"),
-                "捕获必须明说不支持 —— 硬套现有三种捕获会得到一个看起来能跑的错语义。实际: "
-                        + ex.getMessage());
-        assertTrue(ex.getMessage().contains("边界事件"),
-                "报错要指出能用的那条路：升级的抛事件与边界事件都已支持，"
-                        + "作者要表达「超时未办就升级」该挂在哪。实际: " + ex.getMessage());
+        String pid = start(xml, "escCatch");
+        assertFalse(isTerminal(repo.findProcessInstance(pid)), "等待升级时实例仍在运行");
+        assertEquals(1, jobsOf(pid, WfJobType.ESCALATION).size(),
+                "中间捕获事件应挂一条 ESCALATION 订阅");
+        assertEquals("wait", repo.findExecution(tokenIdAt(pid, "wait")).getActivityId());
+
+        List<WfProcessInstance> hit = runtime.escalate("overdue", "system", "catch");
+
+        assertEquals(1, hit.size());
+        assertTrue(isTerminal(repo.findProcessInstance(pid)),
+                "捕获到升级后 token 沿出线继续并走完流程。实际="
+                        + repo.findProcessInstance(pid).getStatus());
+        assertTrue(jobsOf(pid, WfJobType.ESCALATION).isEmpty(), "一次性订阅被消费掉");
     }
 
     @Test
