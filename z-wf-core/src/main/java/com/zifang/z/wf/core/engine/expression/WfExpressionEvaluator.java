@@ -13,7 +13,7 @@ import com.zifang.util.expr.el.ElEvaluator;
 /**
  * 条件表达式求值器 —— 网关分支与任务完成条件的唯一求值入口。
  *
- * <p><b>为什么自己再包一层，而不是直接用 z-util-wf-kernel 的 {@code GatewayEvaluator}：</b>
+ * <p><b>为什么自己再包一层，而不是直接用 z-util-flow 的 {@code GatewayEvaluator}：</b>
  * kernel 那份的实现策略是"把标识符前加 {@code #} 变成 SpEL 风格再喂 EL"，它是为
  * 内存引擎的单点网关设计的。z-wf 侧多出三个真实需求：
  * <ol>

@@ -3,7 +3,7 @@
 # z-wf — A Self-Developed Workflow Engine
 
 > A BPMN workflow engine with **no third-party engine underneath** — no Camunda, no Flowable,
-> no Activiti. The definition layer shares its protocol with `z-util-wf-kernel`; the runtime
+> no Activiti. The definition layer shares its protocol with `z-util-flow`; the runtime
 > layer (token execution tree, gateway evaluation, persistence, REST) is written from scratch.
 
 > **[中文文档](../../README.md) · [能力盘点 / Capability Gap Analysis](01-capability-gap.md)**

@@ -16,9 +16,9 @@ import org.junit.jupiter.api.Test;
  * 流程定义解析与校验测试。
  *
  * <p><b>其中 {@link #parityWithZUtilWfKernel} 是本仓最重要的一道测试</b>：
- * 它把同一份 BPMN XML 分别喂给 z-util-wf-kernel 的 {@code BpmnXmlParser}
+ * 它把同一份 BPMN XML 分别喂给 z-util-flow 的 {@code BpmnXmlParser}
  * 与 z-wf 的 {@link WfXmlParser}，逐个节点比对类型。
- * 这是"z-util-wf 与 z-wf 共用协议"这条设计约束的<b>可执行证明</b> ——
+ * 这是"z-util-flow 与 z-wf 共用协议"这条设计约束的<b>可执行证明</b> ——
  * 没有它，"协议一样"只是一句注释，哪天两边各自改了类型映射也没人会知道。
  *
  * @author zifang
@@ -103,20 +103,20 @@ class WfDefinitionParserTest {
                         "<definitions><process/></definitions>".replace("<process/>", "")));
     }
 
-    // ==================== 与 z-util-wf 的协议一致性 ====================
+    // ==================== 与 z-util-flow 的协议一致性 ====================
 
     @Test
-    @DisplayName("协议一致：同一份 BPMN，z-wf 与 z-util-wf-kernel 解析出完全相同的节点类型")
+    @DisplayName("协议一致：同一份 BPMN，z-wf 与 z-util-flow 解析出完全相同的节点类型")
     void parityWithZUtilWfKernel() {
-        com.zifang.util.wf.kernel.bpmn.BpmnDiagram kernelDiagram =
-                new com.zifang.util.wf.kernel.bpmn.BpmnXmlParser().parse(BPMN_LEAVE);
+        com.zifang.util.flow.bpmn.BpmnDiagram kernelDiagram =
+                new com.zifang.util.flow.bpmn.BpmnXmlParser().parse(BPMN_LEAVE);
         WfDefinition definition = new WfXmlParser().parse(BPMN_LEAVE);
 
         assertNotNull(kernelDiagram);
         assertEquals(kernelDiagram.getNodes().size(), definition.getNodes().size(),
                 "节点数量必须一致，否则说明两边支持的元素集合已分叉");
 
-        for (com.zifang.util.wf.kernel.bpmn.BpmnDiagram.BpmnNode kernelNode : kernelDiagram.getNodes()) {
+        for (com.zifang.util.flow.bpmn.BpmnDiagram.BpmnNode kernelNode : kernelDiagram.getNodes()) {
             WfNode node = definition.node(kernelNode.getId());
             assertNotNull(node, "kernel 有节点 " + kernelNode.getId() + " 而 z-wf 没有");
             WfNodeType expected = WfNodeType.fromBpmn(kernelNode.getType());

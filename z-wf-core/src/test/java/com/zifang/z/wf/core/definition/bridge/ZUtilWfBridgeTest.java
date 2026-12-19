@@ -17,11 +17,11 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import com.zifang.util.wf.kernel.bpmn.BpmnDiagram;
-import com.zifang.util.wf.kernel.bpmn.BpmnModelConverter;
-import com.zifang.util.wf.kernel.config.Connector;
-import com.zifang.util.wf.kernel.config.WorkflowConfiguration;
-import com.zifang.util.wf.kernel.config.WorkflowNode;
+import com.zifang.util.flow.bpmn.BpmnDiagram;
+import com.zifang.util.flow.bpmn.BpmnModelConverter;
+import com.zifang.util.flow.config.Connector;
+import com.zifang.util.flow.config.WorkflowConfiguration;
+import com.zifang.util.flow.config.WorkflowNode;
 import com.zifang.z.wf.core.definition.WfDefinition;
 import com.zifang.z.wf.core.definition.WfDefinitionException;
 import com.zifang.z.wf.core.definition.WfFlow;
@@ -39,7 +39,7 @@ import com.zifang.z.wf.core.service.WfRuntimeService;
 import com.zifang.z.wf.core.service.WfTaskService;
 
 /**
- * z-util-wf ↔ z-wf 协议桥测试。
+ * z-util-flow ↔ z-wf 协议桥测试。
  *
  * <p>三件事必须被证明，缺一件"联合"就只是口号：
  * <ol>
@@ -78,9 +78,9 @@ class ZUtilWfBridgeTest {
     // ==================== 1. 协议一致（走完整路径） ====================
 
     @Test
-    @DisplayName("协议一致：同一份 BPMN 经 z-util-wf 解析+桥接，落到与 z-wf 直接解析完全相同的图")
+    @DisplayName("协议一致：同一份 BPMN 经 z-util-flow 解析+桥接，落到与 z-wf 直接解析完全相同的图")
     void parityThroughBridge() {
-        BpmnDiagram diagram = new com.zifang.util.wf.kernel.bpmn.BpmnXmlParser().parse(BPMN_SHARED);
+        BpmnDiagram diagram = new com.zifang.util.flow.bpmn.BpmnXmlParser().parse(BPMN_SHARED);
         WorkflowConfiguration config = new BpmnModelConverter().convert(diagram);
         WfDefinition bridged = ZUtilWfBridge.toWfDefinition(config, "leaveProcess", "请假流程");
         WfDefinition direct = new WfXmlParser().parse(BPMN_SHARED);
@@ -109,12 +109,12 @@ class ZUtilWfBridgeTest {
     }
 
     @Test
-    @DisplayName("已知限制：z-util-wf 邻接表会合并并列边，桥接无法复原（带并列边的图请直接用 z-wf 解析）")
+    @DisplayName("已知限制：z-util-flow 邻接表会合并并列边，桥接无法复原（带并列边的图请直接用 z-wf 解析）")
     void parallelEdgesCollapseIsDocumentedLimitation() {
         // 同一对节点之间的两条并列边（一条带条件 + 一条 default），全部用标准写法。
         // BpmnModelConverter 装配 post 时用 contains 去重，边在<b>输入侧</b>就没了，
         // 桥接不可能凭空造回来 —— 这条测试把这个事实钉住，防止有人"顺手修复"成静默合并。
-        BpmnDiagram diagram = new com.zifang.util.wf.kernel.bpmn.BpmnXmlParser().parse(BPMN_PARALLEL_EDGES);
+        BpmnDiagram diagram = new com.zifang.util.flow.bpmn.BpmnXmlParser().parse(BPMN_PARALLEL_EDGES);
         WfDefinition direct = new WfXmlParser().parse(BPMN_PARALLEL_EDGES);
         assertEquals(2, countTarget(direct, "gw1", "task2"),
                 "前提：z-wf 侧确实有两条并列边");
@@ -132,19 +132,19 @@ class ZUtilWfBridgeTest {
     }
 
     @Test
-    @DisplayName("已知限制：z-util-wf 读不到 z-wf 私有扩展 zifang:defaultFlow，绕一圈默认流就没了")
+    @DisplayName("已知限制：z-util-flow 读不到 z-wf 私有扩展 zifang:defaultFlow，绕一圈默认流就没了")
     void zifangDefaultFlowIsInvisibleToZUtilWf() {
         // BPMN_LEAVE 用的是 z-wf 扩展写法 zifang:defaultFlow。
-        // z-util-wf 的 BpmnXmlParser 只读标准 default 属性，读不到 ⇒ 桥接后完全没有默认流。
+        // z-util-flow 的 BpmnXmlParser 只读标准 default 属性，读不到 ⇒ 桥接后完全没有默认流。
         WfDefinition direct = new WfXmlParser().parse(BPMN_LEAVE);
         assertEquals(1, countDefaults(direct.outgoingFlows("gw1")), "前提：z-wf 侧有默认流");
 
-        BpmnDiagram diagram = new com.zifang.util.wf.kernel.bpmn.BpmnXmlParser().parse(BPMN_LEAVE);
+        BpmnDiagram diagram = new com.zifang.util.flow.bpmn.BpmnXmlParser().parse(BPMN_LEAVE);
         WfDefinition bridged = ZUtilWfBridge.toWfDefinition(
                 new BpmnModelConverter().convert(diagram), "leaveProcess", "请假流程");
 
         assertEquals(0, countDefaults(bridged.outgoingFlows("gw1")),
-                "绕 z-util-wf 一圈后默认流消失；此时条件全不成立会让 token 停住而不是走错分支");
+                "绕 z-util-flow 一圈后默认流消失；此时条件全不成立会让 token 停住而不是走错分支");
     }
 
     // ==================== 2. 往返无损 ====================
@@ -166,7 +166,7 @@ class ZUtilWfBridgeTest {
         // 边集合（含重数：这份 BPMN 里 gw1→task2 有两条并列边）
         assertEquals(edges(original), edges(back), "往返后边集合不一致");
 
-        // 审批语义字段（z-util-wf 没有专有字段，靠 cache 承载）
+        // 审批语义字段（z-util-flow 没有专有字段，靠 cache 承载）
         assertEquals("manager", back.node("task1").getAssignee());
         assertEquals("leaveForm", back.node("task1").getFormKey());
         assertEquals("PT24H", back.node("task1").getDueDateDuration());
@@ -207,7 +207,7 @@ class ZUtilWfBridgeTest {
     @DisplayName("往返无损（多入线带条件）：按源节点分键保存，条件不互相覆盖")
     void roundTripKeepsConditionsOnMergeNode() {
         // gw1 / gw2 两条线都进 taskMerge，且各自带不同条件。
-        // z-util-wf 的单值 invokeParameter 存不下这种图，桥接必须用分键写法保住两条条件。
+        // z-util-flow 的单值 invokeParameter 存不下这种图，桥接必须用分键写法保住两条条件。
         WfDefinition original = new WfDefinition("merge", "汇合");
         original.setNodes(Arrays.asList(
                 new WfNode("s", "开始", WfNodeType.START_EVENT),
@@ -238,7 +238,7 @@ class ZUtilWfBridgeTest {
     @Test
     @DisplayName("fail-closed：目标节点多入线且条件只在单值字段 ⇒ 拒绝转换，不丢条件")
     void ambiguousConditionIsRejected() {
-        // 手工构造 z-util-wf 的历史形态：条件写在目标节点的 invokeParameter 上，
+        // 手工构造 z-util-flow 的历史形态：条件写在目标节点的 invokeParameter 上，
         // 而该目标有两条入线 —— 条件属于哪条线已经不可还原。
         WorkflowConfiguration config = new WorkflowConfiguration();
         config.setWorkflowNodeList(Arrays.asList(
@@ -423,7 +423,7 @@ class ZUtilWfBridgeTest {
     // ==================== 辅助 ====================
 
     /**
-     * 造一个 z-util-wf 节点，并接上 {@code post} 出线。
+     * 造一个 z-util-flow 节点，并接上 {@code post} 出线。
      */
     private static WorkflowNode node(String id, String type, String postTo) {
         WorkflowNode node = new WorkflowNode();
@@ -515,7 +515,7 @@ class ZUtilWfBridgeTest {
      *
      * <p>刻意避开两处不可比的地方：
      * <ul>
-     *   <li>默认流用标准 {@code default="true"} 属性 —— z-util-wf 的 {@code BpmnXmlParser}
+     *   <li>默认流用标准 {@code default="true"} 属性 —— z-util-flow 的 {@code BpmnXmlParser}
      *       只读这个属性，读不到 z-wf 的 {@code zifang:defaultFlow} 扩展</li>
      *   <li>没有同一对节点之间的并列边 —— {@code BpmnModelConverter} 装配 post 时会去重，
      *       拓扑天然对不上（见 {@link #parallelEdgesCollapseIsDocumentedLimitation}）</li>
@@ -550,7 +550,7 @@ class ZUtilWfBridgeTest {
     /**
      * 并列边夹具：gw1 → task2 有两条边（一条带条件、一条是默认流），全部用标准写法。
      *
-     * <p>z-wf 能完整表达，z-util-wf 的邻接表只能存成一条 —— 两者的差集就是
+     * <p>z-wf 能完整表达，z-util-flow 的邻接表只能存成一条 —— 两者的差集就是
      * {@link #parallelEdgesCollapseIsDocumentedLimitation} 钉住的那个事实。
      */
     static final String BPMN_PARALLEL_EDGES =

@@ -56,7 +56,7 @@ import com.zifang.z.wf.core.service.WfExecutionQueryService;
  * 业务方可以逐个覆盖（例如换掉 {@link WfPersistence} 换自己的存储、
  * 注册自定义 {@link WfTaskHook}）。<b>引擎不与 Spring 强耦合</b>：
  * core 里的 engine / service 全是普通对象，不依赖容器也能 new 出来用
- * （这正是它能被 z-util-wf 那种"纯内存"形态复用或对比的前提）。
+ * （这正是它能被 z-util-flow 那种"纯内存"形态复用或对比的前提）。
  *
  * <p>持久化选择：默认 {@code memory}（零依赖，测试与单机小应用直接能跑）；
  * 配 {@code z.wf.persistence=jdbc} 且容器里有 DataSource 时切到 JDBC。

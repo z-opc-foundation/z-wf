@@ -8,9 +8,9 @@ import java.util.Map;
 /**
  * 流程节点类型枚举 —— z-wf 自研的节点语义全集。
  *
- * <p>与 z-util-wf-kernel {@code BpmnModelConverter} 的 {@code switch} 分支一一对应
+ * <p>与 z-util-flow {@code BpmnModelConverter} 的 {@code switch} 分支一一对应
  * （BPMN 2.0 元素小写化后的名字），保证"同一份 BPMN XML 在内存引擎与生产引擎里落到同一种节点类型"，
- * 这是 z-util-wf 与 z-wf 共用协议层的第一条硬约束。
+ * 这是 z-util-flow 与 z-wf 共用协议层的第一条硬约束。
  *
  * <p>新增类型时必须同步三处：
  * <ol>

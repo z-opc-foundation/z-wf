@@ -23,7 +23,7 @@
 
     <name>z-wf :: root</name>
     <description>完全自研的流程引擎 — 流程定义 / 任务管理 / 审批中心。不依赖 Camunda 等任何第三方工作流引擎，
-        定义层协议与 z-util-wf-kernel 共用（同一套 BPMN XML 语义），运行时层自研：token 执行树、网关求值、
+        定义层协议与 z-util-flow 共用（同一套 BPMN XML 语义），运行时层自研：token 执行树、网关求值、
         持久化 SPI、钩子与 SPI 扩展模型。
         Self-developed Workflow Engine</description>
 
@@ -94,12 +94,9 @@
              正确做法是在本仓 dependencyManagement 里把用到的 z-util 坐标逐个显式钉住 ——
              本仓的 dependencyManagement 优先级高于 import 的 BOM，这才真的生效。
              理由不只是"整齐"：不同 z-util 版本会同时进 classpath
-             （本仓原本就是 z-util-core 1.0.14 + z-util-wf-kernel 1.0.18 混用），
+             （本仓原本就是 z-util-core 1.0.14 + z-util-flow 1.0.18 混用），
              而 kernel 是协议层，必须与 parser 同一版本，否则同一套 BPMN 语义出现两份实现。 -->
         <z-util.version>1.2.15</z-util.version>
-        <!-- z-util-wf-kernel 未被 fleet 按坐标管（fleet 1.0.1 里 z-util-wf 命中 0），
-             版本键与上面这组保持一致。 -->
-        <z-util-wf.version>1.2.15</z-util-wf.version>
         <log4j2-impl.version>2.25.4</log4j2-impl.version>
 
     </properties>
@@ -134,11 +131,10 @@
                 <artifactId>z-util-jdbc</artifactId>
                 <version>${z-util.version}</version>
             </dependency>
-            <!-- z-util-wf-kernel：协议层。fleet 未按坐标管，版本键独立但取值与上面这组一致。 -->
             <dependency>
                 <groupId>io.github.yuku123</groupId>
-                <artifactId>z-util-wf-kernel</artifactId>
-                <version>${z-util-wf.version}</version>
+                <artifactId>z-util-flow</artifactId>
+                <version>${z-util.version}</version>
             </dependency>
             <!-- 传递依赖也一起钉。
                  dependencyManagement 对传递依赖同样生效，而 fleet 1.0.1 把所有 z-util 坐标

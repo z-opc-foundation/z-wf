@@ -15,7 +15,7 @@ import java.util.Map;
  *   <li>并行网关：忽略条件，全部激活</li>
  * </ul>
  *
- * <p>与 z-util-wf-kernel 的 {@code BpmnSequenceFlow} 字段语义完全对齐
+ * <p>与 z-util-flow 的 {@code BpmnSequenceFlow} 字段语义完全对齐
  * （{@code sourceRef} / {@code targetRef} / {@code conditionExpression} / {@code default}），
  * 这是两条引擎路径共用协议的字段级保证。
  *

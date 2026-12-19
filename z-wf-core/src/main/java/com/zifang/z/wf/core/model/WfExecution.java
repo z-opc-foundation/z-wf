@@ -10,7 +10,7 @@ import java.util.Map;
 /**
  * 执行令牌（token）—— z-wf 引擎的执行树节点。
  *
- * <p><b>为什么用执行树而不是 z-util-wf-kernel 的 CountDownLatch：</b>
+ * <p><b>为什么用执行树而不是 z-util-flow 的 CountDownLatch：</b>
  * kernel 那套"每个节点一个 CountDownLatch、凑齐就执行"只适用于<b>单次线性推进 + 内存内</b>。
  * 生产审批引擎必须支持：
  * <ul>

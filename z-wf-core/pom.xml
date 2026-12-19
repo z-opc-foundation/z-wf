@@ -28,10 +28,10 @@
             <artifactId>z-util-core</artifactId>
         </dependency>
 
-        <!-- 协议层：与 z-util-wf 内存引擎共用同一套 BPMN XML 语义（definition 往返契约） -->
+        <!-- 协议层：与 z-util-flow 内存引擎共用同一套 BPMN XML 语义（definition 往返契约） -->
         <dependency>
             <groupId>io.github.yuku123</groupId>
-            <artifactId>z-util-wf-kernel</artifactId>
+            <artifactId>z-util-flow</artifactId>
         </dependency>
 
         <!-- JSON 流程定义解析 -->

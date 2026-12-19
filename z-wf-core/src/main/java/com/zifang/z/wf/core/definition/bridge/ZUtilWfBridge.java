@@ -9,9 +9,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import com.zifang.util.wf.kernel.config.Connector;
-import com.zifang.util.wf.kernel.config.WorkflowConfiguration;
-import com.zifang.util.wf.kernel.config.WorkflowNode;
+import com.zifang.util.flow.config.Connector;
+import com.zifang.util.flow.config.WorkflowConfiguration;
+import com.zifang.util.flow.config.WorkflowNode;
 import com.zifang.z.wf.core.definition.WfDefinition;
 import com.zifang.z.wf.core.definition.WfDefinitionException;
 import com.zifang.z.wf.core.definition.WfFlow;
@@ -19,24 +19,24 @@ import com.zifang.z.wf.core.definition.WfNode;
 import com.zifang.z.wf.core.definition.WfNodeType;
 
 /**
- * z-util-wf（内存引擎定义）↔ z-wf（生产引擎定义）的协议桥。
+ * z-util-flow（内存引擎定义）↔ z-wf（生产引擎定义）的协议桥。
  *
  * <p><b>为什么需要它。</b> 两侧共用同一套 BPMN XML 语义（见
  * {@link com.zifang.z.wf.core.definition.WfNodeType#fromBpmn(String)} 的映射表），
  * 但内部模型形状不同：
  * <ul>
- *   <li>z-util-wf：{@link WorkflowNode} + {@link Connector} 的<b>邻接表</b>（pre/post），
+ *   <li>z-util-flow：{@link WorkflowNode} + {@link Connector} 的<b>邻接表</b>（pre/post），
  *       没有独立的"连线"对象</li>
  *   <li>z-wf：{@link WfNode} + {@link WfFlow} 的<b>边列表</b>，连线上带条件与默认流标记</li>
  * </ul>
  * 没有桥，两个引擎就是"读同一份 XML、落到不同形状的对象"，协议共用只停在解析层。
  *
- * <p><b>典型用法。</b> 内存里用代码搭好一张图（z-util-wf 的 code-first 风格），
+ * <p><b>典型用法。</b> 内存里用代码搭好一张图（z-util-flow 的 code-first 风格），
  * 通过 {@link #toWfDefinition} 交给 z-wf 部署成可持久化、可多人并发的生产流程；
  * 反向 {@link #toWorkflowConfiguration} 用于把 z-wf 的定义放回内存引擎做单测/预演。
  *
  * <p><b>条件归属 —— 本桥最容易出错的地方。</b>
- * z-util-wf 的 {@code BpmnModelConverter} 把 sequenceFlow 上的 conditionExpression
+ * z-util-flow 的 {@code BpmnModelConverter} 把 sequenceFlow 上的 conditionExpression
  * <b>写在目标节点上</b>（{@code invokeParameter}，若目标已有 documentation 则退到
  * {@code cache["conditionExpression"]}）。这带来一个结构性问题：
  * <b>当一个节点有 ≥2 条入线且带条件时，多个条件写进同一个字段，后写覆盖先写，
@@ -56,7 +56,7 @@ import com.zifang.z.wf.core.definition.WfNodeType;
  * 一条被丢掉条件的排他网关出线会<b>无条件通过</b> —— 本该走人工审批的单据被静默放行。
  * 宁可部署失败，也不能让审批引擎在条件不明时放行。
  *
- * <p><b>已知限制（选型前必读）。</b> z-util-wf 的 {@link Connector} 是邻接表，
+ * <p><b>已知限制（选型前必读）。</b> z-util-flow 的 {@link Connector} 是邻接表，
  * 它用 <b>post 列表里的重数</b>表达并行边；{@code BpmnModelConverter} 在装配时会去重，
  * 因此经过它转换的图<b>已经丢失了"同一对节点之间有两条并列边"这一信息</b> ——
  * 这是输入侧的信息丢失，桥接无法凭空复原。
@@ -64,10 +64,10 @@ import com.zifang.z.wf.core.definition.WfNodeType;
  * 转换后只剩一条，桥接只能把它标成"带条件 + 默认流"，
  * 后果是<b>两条条件都不成立时会回退到 task 而不是别的分支</b>。
  * 本桥对<b>自己写出</b>的配置是无损的（post 保留重数 + 按源分键存条件）；
- * 带并列边的图请直接用 z-wf 的 {@link WfXmlParser} / JSON 解析器部署，不要走 z-util-wf。
+ * 带并列边的图请直接用 z-wf 的 {@link WfXmlParser} / JSON 解析器部署，不要走 z-util-flow。
  *
  * <p><b>两个引擎在条件求值上的行为差异（选型时要知道）。</b>
- * z-util-wf 的 {@code GatewayEvaluator} 对空表达式返回 {@code true}，
+ * z-util-flow 的 {@code GatewayEvaluator} 对空表达式返回 {@code true}，
  * 且底层 {@code ElEvaluator} 会把未定义变量当 {@code null} 参与比较；
  * z-wf 的 {@code WfExpressionEvaluator} 对未定义标识符 <b>fail-closed</b>（判 false）
  * 并交给 {@code defaultFlow} 兜底。带条件的审批流程请用 z-wf 那一侧求值。
@@ -85,7 +85,7 @@ public final class ZUtilWfBridge {
      * 目标节点上的<b>按源节点分键</b>的入线条件：{@code conditionExpression:<sourceRef>}。
      *
      * <p>{@link BpmnModelConverter} 用单个 {@code invokeParameter} 存条件，
-     * 多条入线会互相覆盖。这个分键写法是本桥对 z-util-wf 模型的向后兼容扩展：
+     * 多条入线会互相覆盖。这个分键写法是本桥对 z-util-flow 模型的向后兼容扩展：
      * 内存引擎读不懂它（会忽略），但信息不丢，转回 {@link WfFlow} 时能精确还原。
      */
     public static final String KEY_CONDITION_BY_SOURCE_PREFIX = "conditionExpression:";
@@ -127,12 +127,12 @@ public final class ZUtilWfBridge {
     private ZUtilWfBridge() {
     }
 
-    // ==================== z-util-wf → z-wf ====================
+    // ==================== z-util-flow → z-wf ====================
 
     /**
      * 内存定义 → 生产引擎定义。
      *
-     * @param config z-util-wf 的内存流程配置
+     * @param config z-util-flow 的内存流程配置
      * @param key    流程定义 key（{@code WorkflowConfiguration} 里没有 key 字段，由调用方给）
      * @param name   流程定义名称
      * @return 已建索引、可直接交给 {@code WfRepositoryService.deploy} 的定义
@@ -140,11 +140,11 @@ public final class ZUtilWfBridge {
      */
     public static WfDefinition toWfDefinition(WorkflowConfiguration config, String key, String name) {
         if (config == null) {
-            throw new WfDefinitionException("z-util-wf 流程配置不能为 null");
+            throw new WfDefinitionException("z-util-flow 流程配置不能为 null");
         }
         List<WorkflowNode> sourceNodes = config.getWorkflowNodeList();
         if (sourceNodes == null || sourceNodes.isEmpty()) {
-            throw new WfDefinitionException("z-util-wf 流程配置没有节点，无法转换为 " + key);
+            throw new WfDefinitionException("z-util-flow 流程配置没有节点，无法转换为 " + key);
         }
 
         // ---- 节点 ----
@@ -159,7 +159,7 @@ public final class ZUtilWfBridge {
         }
 
         // ---- 连线：从 post 邻接表还原成有向边 ----
-        // 先统计入度：条件在 z-util-wf 里挂在目标节点上，入度 > 1 时才谈得上归属歧义
+        // 先统计入度：条件在 z-util-flow 里挂在目标节点上，入度 > 1 时才谈得上归属歧义
         Map<String, Integer> inDegree = new HashMap<String, Integer>();
         for (WorkflowNode source : sourceNodes) {
             if (source == null || source.getConnector() == null) {
@@ -199,7 +199,7 @@ public final class ZUtilWfBridge {
         WfDefinition definition = new WfDefinition(key, name);
         definition.setNodes(nodes);
         definition.setFlows(flows);
-        // 定义级分类在 z-util-wf 侧没有落点，按约定挂在起始节点的 cache 上，这里读回来
+        // 定义级分类在 z-util-flow 侧没有落点，按约定挂在起始节点的 cache 上，这里读回来
         String startId = findStartId(nodes, flows);
         WorkflowNode startSource = startId == null ? null : byId.get(startId);
         if (startSource != null && startSource.getCache() != null) {
@@ -212,7 +212,7 @@ public final class ZUtilWfBridge {
     }
 
     /**
-     * 单节点转换：基础字段直映，z-util-wf 没有的审批语义从 {@code cache} 里取。
+     * 单节点转换：基础字段直映，z-util-flow 没有的审批语义从 {@code cache} 里取。
      */
     private static WfNode convertNode(WorkflowNode source) {
         WfNode node = new WfNode(source.getNodeId(), source.getName(),
@@ -272,7 +272,7 @@ public final class ZUtilWfBridge {
      * <p>条件按以下优先级取，任一取到即止：
      * <ol>
      *   <li>{@code cache["conditionExpression:<sourceRef>"]} —— 本桥的无损分键写法，最精确</li>
-     *   <li>{@code cache["conditionExpression"]} —— z-util-wf 的单值写法，仅当目标入度为 1 时可信</li>
+     *   <li>{@code cache["conditionExpression"]} —— z-util-flow 的单值写法，仅当目标入度为 1 时可信</li>
      *   <li>{@code invokeParameter} —— 同上，且只在它是字符串时才当条件（否则可能是 documentation）</li>
      * </ol>
      *
@@ -283,7 +283,7 @@ public final class ZUtilWfBridge {
                                      Map<String, Integer> inDegree,
                                      Set<String> consumedConditionKeys) {
         WfFlow flow = new WfFlow(sourceId, targetId);
-        // z-util-wf 没有连线 id，用 "source->target" 派生：可重现，且人眼可读。
+        // z-util-flow 没有连线 id，用 "source->target" 派生：可重现，且人眼可读。
         // 同一对节点有多条边时靠出现次序区分（桥接保序，见 markDefaultFlows 的说明）
         flow.setId(sourceId + "->" + targetId);
 
@@ -328,13 +328,13 @@ public final class ZUtilWfBridge {
     /**
      * 把源节点上的 {@code cache["defaultFlow"]} 落到具体某条边上。
      *
-     * <p>z-util-wf 把默认流记在<b>源节点</b>上（目标节点 id），边上没有这个标记，
+     * <p>z-util-flow 把默认流记在<b>源节点</b>上（目标节点 id），边上没有这个标记，
      * 所以必须由本桥指认。同一对节点有多条边时优先选<b>无条件</b>的那条 ——
      * 典型形态是 BPMN 里一条带条件的边 + 一条 default 边指向同一个目标；
      * 若所有边都带条件，则标在第一条上（这是"条件不成立就回退到它"的显式写法）。
      *
      * <p>注意：无法区分"两条边被邻接表合并成一条"与"作者本就把条件与默认标在同一条边上"，
-     * 两者在 z-util-wf 侧的状态完全相同。详见类注释的"已知限制"。
+     * 两者在 z-util-flow 侧的状态完全相同。详见类注释的"已知限制"。
      */
     private static void markDefaultFlows(List<WorkflowNode> sourceNodes, List<WfFlow> flows) {
         for (WorkflowNode source : sourceNodes) {
@@ -369,7 +369,7 @@ public final class ZUtilWfBridge {
         }
     }
 
-    // ==================== z-wf → z-util-wf ====================
+    // ==================== z-wf → z-util-flow ====================
 
     /**
      * 生产引擎定义 → 内存定义。
@@ -383,7 +383,7 @@ public final class ZUtilWfBridge {
      * 属于"该引擎能力所限"，不是静默按无条件放行。
      *
      * @param definition z-wf 流程定义
-     * @return z-util-wf 内存流程配置
+     * @return z-util-flow 内存流程配置
      */
     public static WorkflowConfiguration toWorkflowConfiguration(WfDefinition definition) {
         if (definition == null) {

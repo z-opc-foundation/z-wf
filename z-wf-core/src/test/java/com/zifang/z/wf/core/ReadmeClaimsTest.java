@@ -389,8 +389,6 @@ public class ReadmeClaimsTest {
         Map<String, Integer> testClassCounts = new LinkedHashMap<>();
         /** 根 pom {@code <properties>} 里的 z-util 版本（协议层与 parser 必须同版本）。 */
         String rootZUtilVersion = "";
-        /** 根 pom {@code <properties>} 里的 z-util-wf 版本键（协议层）。 */
-        String rootZUtilWfVersion = "";
         /** z-wf-admin/pom.xml 里的 z-util 版本（own-parent，只能自己钉）。 */
         String adminZUtilVersion = "";
         /** 根 pom 的 dependencyManagement 里显式钉住的 z-util 坐标（集合）。 */
@@ -436,7 +434,6 @@ public class ReadmeClaimsTest {
         // admin 是 own-parent，父链那套到不了它 —— **必须单独采**，
         // 只采根 pom 会把 admin 悄悄漏掉，而 README 里两处都要写。
         f.rootZUtilVersion = pomProperty(rootPom, "z-util.version");
-        f.rootZUtilWfVersion = pomProperty(rootPom, "z-util-wf.version");
         f.rootPinnedZUtil = pinnedZUtilCoordinates(rootPom);
         String adminPom = stripXmlComments(readText(root.resolve("z-wf-admin/pom.xml")));
         f.adminZUtilVersion = pomProperty(adminPom, "z-util.version");
@@ -740,13 +737,7 @@ public class ReadmeClaimsTest {
     private static List<String> verifyZUtilPin(String readme, Facts f) {
         List<String> problems = new ArrayList<>();
 
-        // ① 两个 pom 的版本属性必须自洽（源码侧不变量，不经 README）：
-        //    协议层与 parser 同版本；admin 与根仓同版本。
-        if (!f.rootZUtilVersion.equals(f.rootZUtilWfVersion)) {
-            problems.add("【z-util 钉版】根 pom 的 z-util.version（" + f.rootZUtilVersion
-                    + "）与 z-util-wf.version（" + f.rootZUtilWfVersion
-                    + "）不一致 —— kernel 是协议层，必须与 parser 同版本");
-        }
+        // ① admin 与根仓同版本（源码侧不变量，不经 README）。
         if (!f.rootZUtilVersion.equals(f.adminZUtilVersion)) {
             problems.add("【z-util 钉版】根 pom 的 z-util.version（" + f.rootZUtilVersion
                     + "）与 z-wf-admin 的 z-util.version（" + f.adminZUtilVersion

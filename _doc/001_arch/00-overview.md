@@ -5,7 +5,7 @@
 ## 1. 项目简介
 
 z-wf 是 z-opc-foundation 的**自研 BPMN 流程引擎**。它**不依赖 Camunda / Flowable / Activiti 等任何
-第三方工作流引擎** —— 定义层协议与 `z-util-wf-kernel` 共用，运行时层（token 执行树、网关求值、
+第三方工作流引擎** —— 定义层协议与 `z-util-flow` 共用，运行时层（token 执行树、网关求值、
 持久化、REST）全部自研。
 
 同族的 `z-camuda` 是「在 Camunda 上封装一层我们的 REST 形态」，`z-wf` 是**换掉引擎本身**。
@@ -22,7 +22,7 @@ Central 上 `io.github.yuku123:z-wf` 的 1.0.4 / 1.0.5 / 1.0.6 属于**另一个
 并把 1.x 排除在版本区间外。
 
 **技术栈：** Java 8 + Spring Boot + MyBatis（JDBC 持久化）+ z-util 家族
-（`z-util-core` / `z-util-wf-kernel` / `z-util-parser-json` / `z-util-expr-el` / `z-util-expr-js` /
+（`z-util-core` / `z-util-flow` / `z-util-parser-json` / `z-util-expr-el` / `z-util-expr-js` /
 `z-util-jdbc`）+ Knife4j 接口文档 + React 19 / Vite 6 / antd 6 / LogicFlow 2（前端设计器）
 
 ## 2. 模块架构
@@ -36,7 +36,7 @@ z-wf/
 ├── z-wf-core/                    # 定义层 + 运行时 + 持久化 + 服务 + 钩子（212 个 java）
 │   ├── definition/               #   WfDefinition / WfNode / WfFlow / WfXmlParser / WfJsonParser /
 │   │   │                         #   WfDiagramParser / WfDefinitionValidator / WfNodeType（25 种）
-│   │   ├── bridge/               #   ZUtilWfBridge（与 z-util-wf-kernel 的双向桥）
+│   │   ├── bridge/               #   ZUtilWfBridge（与 z-util-flow 的双向桥）
 │   │   └── dmn/                  #   WfDmnParser / WfDmnDecision / WfDmnHitPolicy
 │   ├── engine/                   #   WfEngine / WfContext / WfBehaviorRegistry / WfIdGenerator /
 │   │   ├── behavior/             #     每种节点一个 behavior（User/Service/Script/Gateway/Event…）
@@ -71,7 +71,7 @@ z-wf/
 └── _doc/                         # 文档，见文末「文档目录」
 ```
 
-**依赖方向：** `z-wf-core → z-util-wf-kernel`（上层依赖下层，反向不成立）；
+**依赖方向：** `z-wf-core → z-util-flow`（上层依赖下层，反向不成立）；
 `z-wf-web → z-wf-core`；`z-wf-starter → z-wf-web`（并传递 `z-wf-core`）；
 `z-wf-admin → z-wf-starter`。
 
@@ -128,7 +128,7 @@ z-wf/
 
 `WfProcessHook` / `WfTaskHook` / `WfNotificationHook`，由 `WfHookDispatcher` 分发。
 
-### 3.7 与 `z-util-wf-kernel` 的桥接
+### 3.7 与 `z-util-flow` 的桥接
 
 `ZUtilWfBridge`（`definition/bridge/`）做双向转换：`toWfDefinition`（内存图 → 生产定义）与
 `toWorkflowConfiguration`（生产定义 → 内存配置）。桥接有两条硬规则：**条件归属不明 ⇒ 抛异常、
@@ -200,9 +200,9 @@ JVM 默认 `-Xms512m -Xmx1024m -XX:+UseG1GC`；healthcheck 打 `/api/wf/health`�
    的 1.x 是 Camunda 版（改名 z-camuda 前的旧坐标），2.x 才是自研线；用大版本划线是为了让
    `[1.0,)` 这类版本区间的消费方**明确跨过一次破坏性变更**，而不是在版本边界上静默换掉整套引擎。
 3. **条件求值 fail-closed 是审批红线**：`WfExpressionEvaluator` 对未定义标识符判 false（走
-   `defaultFlow` 兜底），与 `z-util-wf-kernel` 的 `GatewayEvaluator`（空表达式当 true、
+   `defaultFlow` 兜底），与 `z-util-flow` 的 `GatewayEvaluator`（空表达式当 true、
    未定义变量参与比较）方向相反。
-4. **协议共用有可执行证据**：同一份 BPMN XML 分别喂 `z-util-wf-kernel` 的 `BpmnXmlParser` 与本仓的
+4. **协议共用有可执行证据**：同一份 BPMN XML 分别喂 `z-util-flow` 的 `BpmnXmlParser` 与本仓的
    `WfXmlParser`，由 `WfDefinitionParserTest#parityWithZUtilWfKernel` 逐节点比对类型与连线数；
    桥接全链路由 `ZUtilWfBridgeTest#parityThroughBridge` 钉住。
 5. **持久化是 SPI，内存与 JDBC 两实现**：单机/测试用 `InMemoryWorkflowPersistence`，

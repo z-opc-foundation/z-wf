@@ -34,7 +34,7 @@
 - **变量服务** `WfVariableService`：流程级与任务级读写，批量整批只落一次库，
   每次变更留审计；REST `GET/POST /api/wf/process/variables`
 - **`WfOverdueScanner`**：超期待办扫描（不自带定时器，频率交给调用方）
-- 与 `z-util-wf-kernel` 的双向协议桥 `ZUtilWfBridge`
+- 与 `z-util-flow` 的双向协议桥 `ZUtilWfBridge`
 - 4 个模块：`z-wf-core` / `z-wf-web` / `z-wf-starter` / `z-wf-admin`
 - 开源基座：LICENSE、CONTRIBUTING、SECURITY、CHANGELOG、CI 工作流、issue 模板
 - 能力盘点文档 `_doc/001_arch/01-capability-gap.md`

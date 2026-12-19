@@ -12,8 +12,8 @@ import java.util.Map;
 /**
  * 流程定义 —— 一张完整的流程图（节点 + 连线 + 索引）。
  *
- * <p><b>这是 z-util-wf 与 z-wf 共用的协议载体。</b>
- * z-util-wf 侧（内存引擎）把它转成 {@code WorkflowConfiguration} + {@code WorkflowNode} DAG；
+ * <p><b>这是 z-util-flow 与 z-wf 共用的协议载体。</b>
+ * z-util-flow 侧（内存引擎）把它转成 {@code WorkflowConfiguration} + {@code WorkflowNode} DAG；
  * z-wf 侧（生产引擎）保留本对象并挂上 repository/history。
  * 两条路径读同一份 {@link #toXml()} / {@link #toJson()} 产物，落到同一套节点语义。
  *

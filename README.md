@@ -4,7 +4,7 @@
 
 > [English](_doc/001_arch/02-readme-en.md) · [能力盘点：与 Camunda 7 的逐项对照](_doc/001_arch/01-capability-gap.md)
 
-> 不依赖 Camunda / Flowable / Activiti 等任何第三方工作流引擎。定义层协议与 `z-util-wf-kernel` 共用，
+> 不依赖 Camunda / Flowable / Activiti 等任何第三方工作流引擎。定义层协议与 `z-util-flow` 共用，
 > 运行时层（token 执行树、网关求值、持久化、REST）全部自研。
 
 `z-camuda` 的定位是"在 Camunda 上封装一层我们的 REST 形态"；`z-wf` 的定位是**换掉引擎本身**。
@@ -60,7 +60,7 @@
 | 执行模型 | Camunda PVM | 自研 token 执行树（enter/leave 分离、fork/join） |
 | 持久化 | Camunda `ACT_*` 表 | 自有 `ZWF_*` 14 张表 + 乐观锁 CAS |
 | 条件求值 | Camunda JUEL | `z-util-expr-el` + **未定义变量 fail-closed** |
-| 流程定义 | Camunda BPMN 引擎 | 同一套 BPMN 语义，协议层与 `z-util-wf-kernel` 共用 |
+| 流程定义 | Camunda BPMN 引擎 | 同一套 BPMN 语义，协议层与 `z-util-flow` 共用 |
 
 **升到 2.0.1 同时解决两件事**：
 1. 不低于 Central 上已发布的 1.0.6，**不存在版本倒退**；
@@ -95,17 +95,17 @@ mvn -o install
 
 版本治理：parent `z-boot-parent:1.2.4`（`relativePath` 留空，parent 在 repo1）；
 兄弟仓版本槽位由 parent 自身下发（1.1.0 已不再 import `z-boot-fleet`，它自己的 `z-util.version` 是 1.0.19）；
-本仓 `z-util.version` 显式覆盖为 `1.2.15`（要对齐 `z-util-wf-kernel` —— kernel 是协议层，必须与 parser 同版本）。
+本仓 `z-util.version` 显式覆盖为 `1.2.15`（要对齐 `z-util-flow` —— kernel 是协议层，必须与 parser 同版本）。
 本仓自己声明 `flatten-maven-plugin`——父链那条是 `<inherited>false</inherited>`，
 不开会让 `${revision}` 字面量泄漏到装/发出去的 pom 里，消费方解析必然失败。
 
 ---
 
-## 2. z-wf 与 z-util-wf 的关系（这是设计里最容易问错的一题）
+## 2. z-wf 与 z-util-flow 的关系（这是设计里最容易问错的一题）
 
 两者**共用定义协议，但不是同一个东西**：
 
-| | `z-util/z-util-wf-kernel` | `z-wf` |
+| | `z-util/z-util-flow` | `z-wf` |
 |---|---|---|
 | 形态 | 内存引擎，`WorkflowNode` + `Connector` 邻接表 | 生产引擎，`WfNode` + `WfFlow` 边列表 |
 | 存储 | 无（`FileWorkflowPersistencePlugin` 可选） | SPI：内存 / JDBC（14 张表 + 乐观锁 CAS） |
@@ -114,14 +114,14 @@ mvn -o install
 | 依赖 | 无 Spring / 无 DB | Spring Boot |
 | 条件求值 | `GatewayEvaluator`：空表达式→`true`，未定义变量当 `null` 参与比较 | `WfExpressionEvaluator`：**未定义标识符 fail-closed**（判 false，交 `defaultFlow` 兜底） |
 
-依赖方向是 **`z-wf-core` → `z-util-wf-kernel`**（上层依赖下层，反向不成立）。
+依赖方向是 **`z-wf-core` → `z-util-flow`**（上层依赖下层，反向不成立）。
 
 ### 2.1 协议一致性怎么被证明
 
 不是靠注释，是靠两条可执行测试：
 
 1. `WfDefinitionParserTest#parityWithZUtilWfKernel` —— 同一份 BPMN XML 分别喂给
-   `z-util-wf-kernel` 的 `BpmnXmlParser` 与 z-wf 的 `WfXmlParser`，逐节点比对类型、比对连线数。
+   `z-util-flow` 的 `BpmnXmlParser` 与 z-wf 的 `WfXmlParser`，逐节点比对类型、比对连线数。
 2. `ZUtilWfBridgeTest#parityThroughBridge` —— 更强的一层：走完
    `BPMN XML → BpmnXmlParser → BpmnModelConverter → ZUtilWfBridge → WfDefinition` 全链路，
    与 z-wf 直接解析的产物比节点类型、边集合、默认流落点、每条边的条件。
@@ -160,23 +160,23 @@ WorkflowConfiguration back = ZUtilWfBridge.toWorkflowConfiguration(definition);
   同一对节点之间的两条并列边（典型：`gw -[days<=3]-> task` 与 `gw(default) -> task`）
   在**输入侧**就合并成一条，桥接无法复原。后果是两条条件都不成立时会回退到被合并的那条边。
   桥接对自己写出的配置是无损的（post 保留重数）。
-  **带并列边的图请直接用 z-wf 的 `WfXmlParser` / `WfJsonParser` 部署，不要绕 z-util-wf。**
+  **带并列边的图请直接用 z-wf 的 `WfXmlParser` / `WfJsonParser` 部署，不要绕 z-util-flow。**
   （`ZUtilWfBridgeTest#parallelEdgesCollapseIsDocumentedLimitation` 钉住了这个事实。）
 
-- **`zifang:*` 私有扩展对 z-util-wf 不可见。** z-util-wf 只读标准 `default` 属性，
+- **`zifang:*` 私有扩展对 z-util-flow 不可见。** z-util-flow 只读标准 `default` 属性，
   读不到 z-wf 的 `zifang:defaultFlow`，绕一圈后默认流消失（此时条件全不成立会让 token 停住，
   而不是走错分支——不构成越权，但会卡流程）。
   **跨引擎共用的 BPMN 请只用标准写法。**
 
-- **带条件的审批流程请用 z-wf 求值。** z-util-wf 的 `GatewayEvaluator` 把空表达式当 `true`，
+- **带条件的审批流程请用 z-wf 求值。** z-util-flow 的 `GatewayEvaluator` 把空表达式当 `true`，
   且未定义变量参与比较（`amount` 缺失时被当 `0`）——这正是 z-wf 判 fail-closed 的原因。
 
 ### 2.4 怎么选
 
 | 场景 | 用哪个 |
 |---|---|
-| 单机脚本 / 工具里跑一张简单 DAG | `z-util-wf` |
-| 单元测试里预演流程走向 | `z-util-wf`，或 z-wf + `InMemoryWorkflowPersistence` |
+| 单机脚本 / 工具里跑一张简单 DAG | `z-util-flow` |
+| 单元测试里预演流程走向 | `z-util-flow`，或 z-wf + `InMemoryWorkflowPersistence` |
 | 多人并发、需要落库、需要审批中心 | **`z-wf`** |
 | 流程带条件判断、且判断错了会出事故 | **`z-wf`**（fail-closed 是硬要求） |
 | 需要在同一份 BPMN 上同时要内存与生产两种执行 | 两侧都留，跨引擎只用标准写法，靠 `ZUtilWfBridge` 对接 |
@@ -614,7 +614,7 @@ README 自守卫在 `z-wf-core/src/test/java/com/zifang/z/wf/core/ReadmeClaimsTe
 
 | 测试类 | 数量 | 覆盖 |
 |---|---|---|
-| `WfDefinitionParserTest` | 20 | XML/JSON 解析、校验器、类型归一、与 z-util-wf 的解析 parity |
+| `WfDefinitionParserTest` | 20 | XML/JSON 解析、校验器、类型归一、与 z-util-flow 的解析 parity |
 | `ZUtilWfBridgeTest` | 14 | 协议往返、fail-closed、已知限制、桥接定义真的能跑完审批 |
 | `JdbcWorkflowPersistenceTest` | 63 | H2 上的建表 / CRUD / 乐观锁 / 查询 |
 | `InMemoryWorkflowPersistenceTest` | 19 | 内存存储语义、深拷贝隔离 |
@@ -698,13 +698,13 @@ README 自守卫在 `z-wf-core/src/test/java/com/zifang/z/wf/core/ReadmeClaimsTe
 
 | 模块 | 自研依赖 |
 |---|---|
-| `z-wf-core` | `z-util-core`（Result/PageResult）、`z-util-wf-kernel`（协议层）、`z-util-parser-json`（JSON 定义解析）、`z-util-expr-el`（网关条件求值）、`z-util-expr-js`（脚本任务）、`z-util-jdbc`（JDBC 支撑，optional） |
+| `z-wf-core` | `z-util-core`（Result/PageResult）、`z-util-flow`（协议层）、`z-util-parser-json`（JSON 定义解析）、`z-util-expr-el`（网关条件求值）、`z-util-expr-js`（脚本任务）、`z-util-jdbc`（JDBC 支撑，optional） |
 | `z-wf-web` | `z-wf-core`、`z-util-core` |
 | `z-wf-starter` | `z-wf-web`、`z-config-spring-boot-starter`、`z-rpc-spring-boot-starter` |
 | `z-wf-admin` | `z-wf-starter`/`z-wf-web`/`z-wf-core`、`z-config`/`z-rpc` starter |
 
 **没有** fastjson / gson / dom4j / jdom / javax.el 这类替代品。
-JSON 走 `z-util-parser-json`，条件求值走 `z-util-expr-el`，BPMN 语义与 z-util-wf 共用。
+JSON 走 `z-util-parser-json`，条件求值走 `z-util-expr-el`，BPMN 语义与 z-util-flow 共用。
 
 ### 12.2 第三方依赖（仅平台职责）
 
@@ -722,7 +722,7 @@ swagger-annotations（web 层 `provided`，只取注解）。
 （fleet 1.0.1 里该属性 = 1.0.14），消费方再定义同名属性不会生效。
 
 实测症状（抬 pin 之前的历史读数）：pom 里属性明明写着 1.0.18，`dependency:tree` 仍然显示 `z-util-core:1.0.14`，
-classpath 上同时存在 `z-util-core 1.0.14` 与 `z-util-wf-kernel 1.0.18` —— 同一个仓两个版本。
+classpath 上同时存在 `z-util-core 1.0.14` 与 `z-util-flow 1.0.18` —— 同一个仓两个版本。
 而协议层（kernel）与解析器分属两个版本，正是"同一套 BPMN 语义出现两份实现"的温床。
 
 正确做法是在**本仓 `dependencyManagement`** 里把用到的 z-util 坐标逐个显式钉住

@@ -22,7 +22,7 @@ import org.w3c.dom.NodeList;
 /**
  * BPMN 2.0 XML → {@link WfDefinition} 解析器。
  *
- * <p><b>与 z-util-wf-kernel 的协议一致性</b>：本解析器支持的元素集合与
+ * <p><b>与 z-util-flow 的协议一致性</b>：本解析器支持的元素集合与
  * {@code BpmnXmlParser#parseProcessElements} 完全对齐（同一份 BPMN XML 在两条引擎路径上
  * 落到同样的节点/连线），差异只在"多读一层扩展属性"——z-wf 额外读取
  * {@code zifang:*} 命名空间下的审批扩展（assignee / candidateGroups / formKey /
@@ -99,7 +99,7 @@ public class WfXmlParser {
     /**
      * 可执行节点元素名 → 归一后的元素名。
      *
-     * <p>刻意包含 z-util-wf-kernel 也认识、但本引擎<b>没有独立语义</b>的元素
+     * <p>刻意包含 z-util-flow 也认识、但本引擎<b>没有独立语义</b>的元素
      * （{@code eventBasedGateway} / {@code transaction} / {@code adHocSubProcess} /
      * {@code intermediate*Event}）。它们在这里被归一到通用任务，
      * 以便"这份 BPMN 我至少读得进来"这件事成立。
@@ -219,7 +219,7 @@ public class WfXmlParser {
             throw new WfDefinitionException("BPMN XML 中没有 <process> 元素");
         }
 
-        // 多 <process> 时取第一个，并在描述里标注（同 z-util-wf 的行为）
+        // 多 <process> 时取第一个，并在描述里标注（同 z-util-flow 的行为）
         Element process = processes.get(0);
 
         WfDefinition definition = new WfDefinition();
