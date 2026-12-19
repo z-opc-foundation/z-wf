@@ -22,6 +22,7 @@ import com.zifang.z.wf.core.persistence.WfPersistence;
 import com.zifang.z.wf.core.persistence.WfProcessInstanceQuery;
 import com.zifang.z.wf.core.persistence.WfTaskQuery;
 import com.zifang.z.wf.core.view.WfFilterResult;
+import com.zifang.util.core.lang.StringUtil;
 
 /**
  * 保存筛选器 —— 把一组查询条件存起来，反复用、大家共用。
@@ -601,6 +602,6 @@ public class WfFilterService {
     }
 
     private String trimToNull(String value) {
-        return value == null || value.trim().isEmpty() ? null : value.trim();
+        return StringUtil.trimToNull(value);
     }
 }

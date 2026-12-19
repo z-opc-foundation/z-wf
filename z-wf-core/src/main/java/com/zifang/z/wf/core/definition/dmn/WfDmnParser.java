@@ -414,11 +414,7 @@ public class WfDmnParser {
     }
 
     private static String trimToNull(String value) {
-        if (value == null) {
-            return null;
-        }
-        String trimmed = value.trim();
-        return trimmed.isEmpty() ? null : trimmed;
+        return StringUtil.trimToNull(value);
     }
 
     private static String knownPolicies() {

@@ -41,6 +41,7 @@ import com.zifang.z.wf.core.persistence.WfPersistence;
 import com.zifang.z.wf.core.persistence.WfProcessInstanceQuery;
 import com.zifang.z.wf.core.persistence.WfJobQuery;
 import com.zifang.z.wf.core.persistence.WfTaskQuery;
+import com.zifang.util.core.lang.StringUtil;
 
 /**
  * 运行时服务 —— 流程实例的发起 / 推进 / 挂起 / 终止。
@@ -3276,7 +3277,7 @@ public class WfRuntimeService implements WfSubProcessLauncher {
     }
 
     private static String nullToEmpty(String value) {
-        return value == null ? "" : value;
+        return StringUtil.nullToEmpty(value);
     }
 
     /**

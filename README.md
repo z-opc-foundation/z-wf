@@ -95,7 +95,7 @@ mvn -o install
 
 版本治理：parent `z-boot-parent:1.2.4`（`relativePath` 留空，parent 在 repo1）；
 兄弟仓版本槽位由 parent 自身下发（1.1.0 已不再 import `z-boot-fleet`，它自己的 `z-util.version` 是 1.0.19）；
-本仓 `z-util.version` 显式覆盖为 `1.2.14`（要对齐 `z-util-wf-kernel` —— kernel 是协议层，必须与 parser 同版本）。
+本仓 `z-util.version` 显式覆盖为 `1.2.15`（要对齐 `z-util-wf-kernel` —— kernel 是协议层，必须与 parser 同版本）。
 本仓自己声明 `flatten-maven-plugin`——父链那条是 `<inherited>false</inherited>`，
 不开会让 `${revision}` 字面量泄漏到装/发出去的 pom 里，消费方解析必然失败。
 
@@ -729,17 +729,17 @@ classpath 上同时存在 `z-util-core 1.0.14` 与 `z-util-wf-kernel 1.0.18` —
 （本仓的 dependencyManagement 优先级高于 import 的 BOM），**传递依赖也要钉**
 （dependencyManagement 对传递依赖同样生效，否则 z-util-jdbc / z-config / z-rpc
 拖进来的 z-util-aop、z-util-bc、z-util-expr-sql 会停在 1.0.14）。
-本仓已钉 12 个 z-util 坐标，全部解析到 1.2.14。
+本仓已钉 12 个 z-util 坐标，全部解析到 1.2.15。
 
 `z-wf-admin` 是另一条线，**必须单独钉**：它是 **own-parent**（parent = `spring-boot-starter-parent`），
 根仓的属性与 dependencyManagement **根本到不了它**（没有那条父子继承链）。
 它只能自己 import `z-boot-parent:1.2.4` 拿权威（该 parent 自己把 z-util 槽位管在 1.0.19），
 再在自己的 dependencyManagement 里钉住 14 个 z-util 坐标，
-`z-util.version` 显式覆盖为 `1.2.14`，与根仓同版本。
+`z-util.version` 显式覆盖为 `1.2.15`，与根仓同版本。
 （own-parent 的实测症状比上面那条更隐蔽：根仓 `pom.xml` 里 `z-util.version` 明明写着同一个版本，
 `z-wf-admin` 的 `dependency:tree` 仍然全是 1.0.19 —— 父链那条根本没生效。）
 
-实测（2026-10-20，`mvn -o dependency:tree` 全 reactor）：树里 19 个 z-util 坐标**全部解析到 1.2.14**，零混装。
+实测（2026-10-20，`mvn -o dependency:tree` 全 reactor）：树里 19 个 z-util 坐标**全部解析到 1.2.15**，零混装。
 原先「钉不到」的两项 `z-util-dsl`、`z-util-proxy` 现在**根本不出现在树上** ——
 `z-util-jdbc` 1.2.6 不再拖这两个，那条发布缺口在本仓自动消失。
 

@@ -4,6 +4,7 @@ import java.util.Date;
 
 import com.zifang.z.wf.core.model.WfProcessStatus;
 import com.zifang.z.wf.core.model.WfTask;
+import com.zifang.util.core.lang.StringUtil;
 
 /**
  * 流程实例查询条件。
@@ -391,10 +392,7 @@ public class WfProcessInstanceQuery {
     }
 
     private static String trimToNull(String value) {
-        if (value == null || value.trim().isEmpty()) {
-            return null;
-        }
-        return value.trim();
+        return StringUtil.trimToNull(value);
     }
 
     /**
