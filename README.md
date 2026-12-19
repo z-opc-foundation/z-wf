@@ -459,7 +459,7 @@ advance() = leave(token) + 沿出线 enter(下一个 token)
 
 ## 5. 持久化
 
-`WfPersistence` SPI（81 个方法）两套实现：
+`WfPersistence` SPI（82 个方法）两套实现：
 
 - `InMemoryWorkflowPersistence` — 零依赖，用于测试与语义参考。
   深拷贝用 **Java 原生序列化**，不用 JSON 往返：`JsonUtil.toJson` 把 `Date` 序列化成

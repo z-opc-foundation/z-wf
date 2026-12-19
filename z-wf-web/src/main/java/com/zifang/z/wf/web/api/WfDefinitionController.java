@@ -5,6 +5,7 @@ import com.zifang.z.meta.api.annotation.BizApi;
 import com.zifang.z.meta.api.annotation.BizField;
 import com.zifang.z.meta.api.annotation.BizParam;
 import com.zifang.z.wf.core.definition.WfDefinition;
+import com.zifang.z.wf.core.service.WfDefinitionQuery;
 import com.zifang.z.wf.core.service.WfDeploymentEntry;
 import com.zifang.z.wf.core.service.WfDeploymentOrder;
 import com.zifang.z.wf.core.service.WfDeploymentQuery;
@@ -51,11 +52,35 @@ public class WfDefinitionController {
             @RequestParam(required = false)
             @BizParam(name = "nameLike", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.QUERY) String nameLike,
             @RequestParam(required = false)
+            @BizParam(name = "key", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.QUERY) String key,
+            @RequestParam(required = false)
+            @BizParam(name = "category", type = BizField.FieldType.STRING, description = "", position = BizParam.Position.QUERY) String category,
+            @RequestParam(required = false)
+            @BizParam(name = "version", type = BizField.FieldType.INTEGER, description = "", position = BizParam.Position.QUERY) Integer version,
+            @RequestParam(required = false)
+            @BizParam(name = "versionFrom", type = BizField.FieldType.INTEGER, description = "", position = BizParam.Position.QUERY) Integer versionFrom,
+            @RequestParam(required = false)
+            @BizParam(name = "versionTo", type = BizField.FieldType.INTEGER, description = "", position = BizParam.Position.QUERY) Integer versionTo,
+            @RequestParam(required = false)
+            @BizParam(name = "latestOnly", type = BizField.FieldType.BOOLEAN, description = "", position = BizParam.Position.QUERY) Boolean latestOnly,
+            @RequestParam(required = false)
             @BizParam(name = "suspended", type = BizField.FieldType.BOOLEAN, description = "", position = BizParam.Position.QUERY) Boolean suspended) {
 
+        // 未显式指定 latestOnly 时：查具体版本默认放开历史版本，否则默认每个 key 只出最新
+        boolean effectiveLatestOnly = latestOnly != null ? latestOnly
+                : (version == null && versionFrom == null && versionTo == null);
+        WfDefinitionQuery query = new WfDefinitionQuery()
+                .setKey(key)
+                .setKeyLike(keyLike)
+                .setNameLike(nameLike)
+                .setCategory(category)
+                .setVersion(version)
+                .setVersionFrom(versionFrom)
+                .setVersionTo(versionTo)
+                .setSuspended(suspended)
+                .setLatestOnly(effectiveLatestOnly);
         List<Map<String, Object>> rows = new ArrayList<>();
-        for (WfDefinition definition
-                : repositoryService.queryDefinitions(keyLike, nameLike, suspended)) {
+        for (WfDefinition definition : repositoryService.queryDefinitions(query)) {
             rows.add(toView(definition));
         }
         return Result.success(rows);

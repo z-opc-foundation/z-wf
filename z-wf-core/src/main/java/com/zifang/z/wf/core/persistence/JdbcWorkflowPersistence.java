@@ -1134,6 +1134,17 @@ public class JdbcWorkflowPersistence implements WfPersistence {
     }
 
     @Override
+    public List<WfDefinition> findAllDefinitionVersions() {
+        String sql = DEF_SELECT_ALL + "D ORDER BY D.DEF_KEY ASC, D.DEF_VERSION DESC";
+        return queryList(sql, new Object[0], new RowMapper<WfDefinition>() {
+            @Override
+            public WfDefinition map(ResultSet rs) throws SQLException {
+                return readDefinition(rs);
+            }
+        });
+    }
+
+    @Override
     public List<WfDefinition> findDefinitionsByCategory(String category) {
         String sql = DEF_SELECT_ALL + "D "
                 + "WHERE D.DEF_CATEGORY=? AND D.DEF_VERSION = "

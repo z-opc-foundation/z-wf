@@ -270,6 +270,11 @@ class UnsupportedBpmnElementTest {
         }
 
         @Override
+        public List<WfDefinition> findAllDefinitionVersions() {
+            return null;
+        }
+
+        @Override
         public List<com.zifang.z.wf.core.service.WfDeploymentEntry> findDeploymentEntries() {
             // 这个桩只服务 deploy 的校验路径，部署历史查询在这里永远走不到
             throw new AssertionError("校验没过就不该走到部署历史查询");

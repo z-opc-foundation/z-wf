@@ -74,6 +74,11 @@ public interface WfPersistence {
     List<WfDefinition> findAllDefinitions();
 
     /**
+     * <b>全部</b>定义版本（每个 key 的每一版），供定义查询 DSL 在服务层统一过滤。
+     */
+    List<WfDefinition> findAllDefinitionVersions();
+
+    /**
      * 按分类查定义（对应 z-camuda 的 Category 分组）。
      */
     List<WfDefinition> findDefinitionsByCategory(String category);

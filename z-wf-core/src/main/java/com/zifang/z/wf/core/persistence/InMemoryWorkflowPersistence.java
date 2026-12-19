@@ -182,6 +182,19 @@ public class InMemoryWorkflowPersistence implements WfPersistence {
     }
 
     @Override
+    public synchronized List<WfDefinition> findAllDefinitionVersions() {
+        List<WfDefinition> result = new ArrayList<>();
+        for (Map<Integer, WfDefinition> versions : definitions.values()) {
+            for (WfDefinition definition : versions.values()) {
+                result.add(copy(definition));
+            }
+        }
+        result.sort(Comparator.<WfDefinition, String>comparing(WfDefinition::getKey)
+                .thenComparing(Comparator.comparingInt(WfDefinition::getVersion).reversed()));
+        return result;
+    }
+
+    @Override
     public synchronized List<WfDefinition> findDefinitionsByCategory(String category) {
         List<WfDefinition> result = new ArrayList<>();
         if (category == null) {

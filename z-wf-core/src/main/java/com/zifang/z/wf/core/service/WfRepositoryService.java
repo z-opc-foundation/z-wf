@@ -317,7 +317,16 @@ public class WfRepositoryService {
     }
 
     public List<WfDefinition> queryDefinitions(String keyLike, String nameLike, Boolean suspended) {
-        return persistence.findDefinitions(keyLike, nameLike, suspended);
+        return queryDefinitions(new WfDefinitionQuery()
+                .setKeyLike(keyLike).setNameLike(nameLike).setSuspended(suspended));
+    }
+
+    /**
+     * 按组合条件查流程定义：key/名称/分类/版本区间/停用状态/是否仅最新。
+     */
+    public List<WfDefinition> queryDefinitions(WfDefinitionQuery query) {
+        return new WfDefinitionQueryService(persistence)
+                .query(query == null ? new WfDefinitionQuery() : query);
     }
 
     /**
