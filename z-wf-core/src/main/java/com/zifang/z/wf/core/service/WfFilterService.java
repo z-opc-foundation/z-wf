@@ -479,7 +479,7 @@ public class WfFilterService {
 
     private Integer integer(String key, String value) {
         try {
-            return Integer.valueOf(value == null ? "" : value.trim());
+            return Integer.valueOf(StringUtil.trimToEmpty(value));
         } catch (NumberFormatException e) {
             throw badValue(key, value, "一个整数");
         }
@@ -495,7 +495,7 @@ public class WfFilterService {
      */
     private Integer priority(String key, String value) {
         try {
-            return Integer.valueOf(Integer.parseInt(value == null ? "" : value.trim()));
+            return Integer.valueOf(Integer.parseInt(StringUtil.trimToEmpty(value)));
         } catch (NumberFormatException e) {
             throw badValue(key, value, "一个整数（优先级，闭区间；不认 50-90 这种写法）");
         }
@@ -503,7 +503,7 @@ public class WfFilterService {
 
     private Date millis(String key, String value) {
         try {
-            return new Date(Long.parseLong(value == null ? "" : value.trim()));
+            return new Date(Long.parseLong(StringUtil.trimToEmpty(value)));
         } catch (NumberFormatException e) {
             throw badValue(key, value,
                     "毫秒时间戳（不是日期字符串）—— 存字符串的日期在不同库/不同机器上"

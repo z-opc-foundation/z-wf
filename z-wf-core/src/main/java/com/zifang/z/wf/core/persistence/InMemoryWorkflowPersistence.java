@@ -336,8 +336,8 @@ public class InMemoryWorkflowPersistence implements WfPersistence {
     public synchronized List<WfDefinition> findDefinitions(String keyLike, String nameLike,
                                                            Boolean suspended) {
         List<WfDefinition> result = new ArrayList<>();
-        String keyword = nameLike == null ? null : nameLike.trim();
-        String keyWord = keyLike == null ? null : keyLike.trim();
+        String keyword = StringUtil.trim(nameLike);
+        String keyWord = StringUtil.trim(keyLike);
         for (WfDefinition definition : findAllDefinitions()) {
             if (keyWord != null && !keyWord.isEmpty()) {
                 String defKey = definition.getKey();

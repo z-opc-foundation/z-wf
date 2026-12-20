@@ -325,7 +325,7 @@ public class WfDmnParser {
         }
         for (Element entry : byLocalName(rule, "outputEntry")) {
             String text = StringUtil.firstNonBlank(textOfChild(entry, "text"), entry.getTextContent());
-            result.getOutputEntries().add(text == null ? "" : text.trim());
+            result.getOutputEntries().add(StringUtil.trimToEmpty(text));
         }
         return result;
     }

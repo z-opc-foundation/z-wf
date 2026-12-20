@@ -517,7 +517,7 @@ public class WfNode implements Serializable {
     /** 是否为该错误码的边界事件；errorCode 不区分大小写。 */
     public boolean catchesError(String code) {
         return errorCode != null && !errorCode.trim().isEmpty()
-                && errorCode.trim().equalsIgnoreCase(code == null ? "" : code.trim());
+                && errorCode.trim().equalsIgnoreCase(StringUtil.trimToEmpty(code));
     }
 
     // ==================== 多实例（会签 / 或签 / 计数） ====================
@@ -631,7 +631,7 @@ public class WfNode implements Serializable {
      * joining 与本引擎的既有行为一致，competing 才是新的那个。
      */
     public boolean isCompetingJoin() {
-        return "competing".equalsIgnoreCase(complexJoin == null ? "" : complexJoin.trim());
+        return "competing".equalsIgnoreCase(StringUtil.trimToEmpty(complexJoin));
     }
 
     /** 阈值原文（{@code zifang:activationCondition}），没配时为 {@code null}。 */

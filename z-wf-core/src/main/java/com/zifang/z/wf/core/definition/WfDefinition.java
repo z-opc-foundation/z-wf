@@ -495,7 +495,7 @@ public class WfDefinition implements Serializable {
         List<WfNode> hits = new ArrayList<>();
         for (WfNode node : eventStartNodes()) {
             String actual = message ? node.getMessageName() : node.getSignalName();
-            if (wanted.equals(actual == null ? null : actual.trim())) {
+            if (wanted.equals(StringUtil.trim(actual))) {
                 found = node;
                 hits.add(node);
             }

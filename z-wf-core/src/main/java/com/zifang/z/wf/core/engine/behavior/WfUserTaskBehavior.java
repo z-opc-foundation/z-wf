@@ -1,6 +1,7 @@
 package com.zifang.z.wf.core.engine.behavior;
 
 import java.util.Date;
+import com.zifang.util.core.lang.StringUtil;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -74,7 +75,7 @@ public class WfUserTaskBehavior implements WfActivityBehavior {
         try {
             Object resolved = context.getExpressionEvaluator()
                     .evalRaw(expression, context.mergedVariables());
-            return resolved == null ? null : String.valueOf(resolved).trim();
+            return StringUtil.trim(StringUtil.toString(resolved));
         } catch (Exception e) {
             // 解析失败宁可交给候选人，也不要把字面量 "${leaderId}" 当成用户名
             org.slf4j.LoggerFactory.getLogger(WfUserTaskBehavior.class)

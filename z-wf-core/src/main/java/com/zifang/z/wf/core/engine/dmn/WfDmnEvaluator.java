@@ -1,6 +1,7 @@
 package com.zifang.z.wf.core.engine.dmn;
 
 import java.io.Serializable;
+import com.zifang.util.core.lang.StringUtil;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -123,7 +124,7 @@ public class WfDmnEvaluator {
      *                   表示这一列取不到值（变量没传）
      */
     private boolean entryHolds(String entry, Object inputValue, Map<String, Object> variables) {
-        String test = entry == null ? "" : entry.trim();
+        String test = StringUtil.trimToEmpty(entry);
         if (test.isEmpty() || "-".equals(test)) {
             return true;
         }

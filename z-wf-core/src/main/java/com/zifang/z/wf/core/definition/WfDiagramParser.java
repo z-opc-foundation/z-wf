@@ -1,6 +1,7 @@
 package com.zifang.z.wf.core.definition;
 
 import java.io.ByteArrayInputStream;
+import com.zifang.util.core.lang.StringUtil;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -288,7 +289,7 @@ public final class WfDiagramParser {
             String local = colon >= 0 ? a.getNodeName().substring(colon + 1) : a.getNodeName();
             if (name.equals(local)) {
                 String v = a.getNodeValue();
-                return v == null ? null : v.trim();
+                return StringUtil.trim(v);
             }
         }
         return null;

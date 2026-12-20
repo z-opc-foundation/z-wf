@@ -900,7 +900,7 @@ public class WfXmlParser {
             return null;
         }
         String text = child.getTextContent();
-        return text == null ? null : text.trim();
+        return StringUtil.trim(text);
     }
 
     /**
@@ -1025,7 +1025,7 @@ public class WfXmlParser {
         if (value == null) {
             value = camundaAttribute(element, name);
         }
-        return "true".equalsIgnoreCase(value == null ? null : value.trim());
+        return "true".equalsIgnoreCase(StringUtil.trim(value));
     }
 
     /**

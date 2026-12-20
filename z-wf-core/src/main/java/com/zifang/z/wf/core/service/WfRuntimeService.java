@@ -749,7 +749,7 @@ public class WfRuntimeService implements WfSubProcessLauncher {
                     + "因为「空标题」与「没起名字」在界面上长得一样、语义却不同，"
                     + "留着空串等于造出一个说不清的状态");
         }
-        String trimmed = name == null ? null : name.trim();
+        String trimmed = StringUtil.trim(name);
         if (persistence.setProcessInstanceName(processInstanceId.trim(), trimmed) == 0) {
             throw new WfEngineException("流程实例不存在: " + processInstanceId.trim()
                     + "。若它刚被 terminate 或被历史清理过，那条记录已经不在了");
@@ -2468,7 +2468,7 @@ public class WfRuntimeService implements WfSubProcessLauncher {
     private WfProcessInstance fireEventGatewayBranches(WfJobType type, String eventName,
                                                        String processInstanceId, String userId,
                                                        String comment) {
-        String wanted = eventName == null ? null : eventName.trim();
+        String wanted = StringUtil.trim(eventName);
         if (wanted == null || wanted.isEmpty()) {
             throw new WfEngineException("事件名不能为空");
         }

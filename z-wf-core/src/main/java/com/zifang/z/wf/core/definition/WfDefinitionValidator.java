@@ -2240,7 +2240,7 @@ public class WfDefinitionValidator {
      * ⇒ 该元素走"暂无等价节点"分支，并直接说清为什么不等价。
      */
     private static String substitutionHint(String elementName) {
-        String key = elementName == null ? "" : elementName.trim();
+        String key = StringUtil.trimToEmpty(elementName);
         if ("adHocSubProcess".equals(key)) {
             return " 本引擎暂无等价节点：ad-hoc 子流程要求内部元素可任意顺序、可跳过、可重复"
                     + "（Camunda 8 用 activeElementsCollection 驱动），且内部不得有开始/结束事件，"
