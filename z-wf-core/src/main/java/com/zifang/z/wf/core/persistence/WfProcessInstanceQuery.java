@@ -264,7 +264,7 @@ public class WfProcessInstanceQuery {
      */
     public WfProcessInstanceQuery setVariableName(String name) {
         resetVariableCondition();
-        this.variableName = trimToNull(name);
+        this.variableName = StringUtil.trimToNull(name);
         return this;
     }
 
@@ -298,7 +298,7 @@ public class WfProcessInstanceQuery {
      */
     public WfProcessInstanceQuery setVariableValueEquals(String name, String value) {
         resetVariableCondition();
-        this.variableName = trimToNull(name);
+        this.variableName = StringUtil.trimToNull(name);
         this.comparison = VariableComparison.EQUALS;
         this.equalsValue = value;
         return this;
@@ -307,7 +307,7 @@ public class WfProcessInstanceQuery {
     /** 按变量的值查：{@code name > number}（严格大于）。 */
     public WfProcessInstanceQuery setVariableValueGreaterThan(String name, double number) {
         resetVariableCondition();
-        this.variableName = trimToNull(name);
+        this.variableName = StringUtil.trimToNull(name);
         this.comparison = VariableComparison.GREATER_THAN;
         this.numberFrom = Double.valueOf(number);
         return this;
@@ -316,7 +316,7 @@ public class WfProcessInstanceQuery {
     /** 按变量的值查：{@code name < number}（严格小于）。 */
     public WfProcessInstanceQuery setVariableValueLessThan(String name, double number) {
         resetVariableCondition();
-        this.variableName = trimToNull(name);
+        this.variableName = StringUtil.trimToNull(name);
         this.comparison = VariableComparison.LESS_THAN;
         this.numberTo = Double.valueOf(number);
         return this;
@@ -341,7 +341,7 @@ public class WfProcessInstanceQuery {
                     "变量区间查询的下界(" + from + ")大于上界(" + to + ")，无法构造区间。");
         }
         resetVariableCondition();
-        this.variableName = trimToNull(name);
+        this.variableName = StringUtil.trimToNull(name);
         this.comparison = VariableComparison.BETWEEN;
         this.numberFrom = Double.valueOf(from);
         this.numberTo = Double.valueOf(to);
@@ -391,9 +391,6 @@ public class WfProcessInstanceQuery {
         this.numberTo = null;
     }
 
-    private static String trimToNull(String value) {
-        return StringUtil.trimToNull(value);
-    }
 
     /**
      * 清掉全部变量条件（慢路径扫描前用）。

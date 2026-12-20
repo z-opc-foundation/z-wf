@@ -224,7 +224,7 @@ public class WfDmnParser {
             }
         }
         result.setHitPolicy(policy);
-        result.setAggregator(trimToNull(attr(table, "aggregator")));
+        result.setAggregator(StringUtil.trimToNull(attr(table, "aggregator")));
 
         for (Element input : byLocalName(table, "input")) {
             result.getInputExpressions().add(parseInputExpression(input, decisionKey));
@@ -265,8 +265,8 @@ public class WfDmnParser {
         // 没有 name 就没有输出变量名 —— 调用方拿不到结果。
         // 没有 name 的 output 直接不收（result 保持 name=null，求值时报错），
         // 而不是拿 label 顶替：label 是给人看的，可能重复、可能为空。
-        result.setName(trimToNull(attr(output, "name")));
-        result.setTypeRef(trimToNull(attr(output, "typeRef")));
+        result.setName(StringUtil.trimToNull(attr(output, "name")));
+        result.setTypeRef(StringUtil.trimToNull(attr(output, "typeRef")));
         List<Element> valueLists = byLocalName(output, "outputValues");
         if (!valueLists.isEmpty()) {
             String text = StringUtil.firstNonBlank(textOfChild(valueLists.get(0), "text"),
@@ -402,7 +402,7 @@ public class WfDmnParser {
 
     private String textOfChild(Element parent, String localName) {
         Element child = firstChild(parent, localName);
-        return child == null ? null : trimToNull(child.getTextContent());
+        return child == null ? null : StringUtil.trimToNull(child.getTextContent());
     }
 
     private String attr(Element element, String name) {
@@ -410,12 +410,9 @@ public class WfDmnParser {
             return null;
         }
         String value = element.getAttribute(name);
-        return trimToNull(value);
-    }
-
-    private static String trimToNull(String value) {
         return StringUtil.trimToNull(value);
     }
+
 
     private static String knownPolicies() {
         StringBuilder sb = new StringBuilder();
