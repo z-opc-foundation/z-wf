@@ -1046,7 +1046,7 @@ public class WfEngine {
      */
     private void jumpToLinkCatch(WfContext context, WfNode node, WfExecution token, int depth) {
         WfDefinition definition = context.getDefinition();
-        String linkName = node.getLinkName() == null ? null : node.getLinkName().trim();
+        String linkName = StringUtil.trim(node.getLinkName());
         WfNode target = definition.linkTargetOf(linkName);
         if (target == null) {
             fail(context, "链接抛出事件 " + node.getId() + " 找不到落点: link 名 ["

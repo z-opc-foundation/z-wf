@@ -1,6 +1,7 @@
 package com.zifang.z.wf.web.api;
 
 import com.zifang.util.core.meta.Result;
+import com.zifang.util.core.lang.StringUtil;
 import com.zifang.z.meta.api.annotation.BizApi;
 import com.zifang.z.meta.api.annotation.BizField;
 import com.zifang.z.meta.api.annotation.BizParam;
@@ -56,7 +57,7 @@ public class WfTaskOperationController {
         if (request == null) {
             throw new com.zifang.z.wf.core.service.WfEngineException("请求体不能为空");
         }
-        String type = request.getType() == null ? "" : request.getType().trim();
+        String type = StringUtil.trimToEmpty(request.getType());
         String target = request.getTarget();
         WfTask task;
         boolean add = !"remove".equalsIgnoreCase(request.getAction());
