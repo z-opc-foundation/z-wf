@@ -1851,7 +1851,7 @@ public class WfRuntimeService implements WfSubProcessLauncher {
     private String conditionOf(WfNode catchEvent) {
         Object raw = catchEvent == null ? null : catchEvent.getProperties()
                 .get(com.zifang.z.wf.core.definition.WfXmlParser.PROPERTY_EVENT_CONDITION);
-        return raw == null ? null : String.valueOf(raw);
+        return StringUtil.toString(raw);
     }
 
     private boolean conditionAllowsThisEvent(WfContext context, WfNode catchEvent, String reason) {

@@ -792,8 +792,7 @@ public class WfNode implements Serializable {
      * @return 外层容器 id；是 {@code <process>} 的直接子节点则返回 {@code null}
      */
     public String nestedIn() {
-        Object value = property(PROPERTY_NESTED_IN);
-        return value == null ? null : String.valueOf(value);
+        return StringUtil.toString(property(PROPERTY_NESTED_IN));
     }
 
     /**
@@ -802,8 +801,7 @@ public class WfNode implements Serializable {
      * @return 退化来源的原始元素名；本就是原生类型则返回 {@code null}
      */
     public String unsupportedBpmnElement() {
-        Object value = property(PROPERTY_UNSUPPORTED_BPMN_ELEMENT);
-        return value == null ? null : String.valueOf(value);
+        return StringUtil.toString(property(PROPERTY_UNSUPPORTED_BPMN_ELEMENT));
     }
 
     // ==================== 补偿（第 37 轮） ====================

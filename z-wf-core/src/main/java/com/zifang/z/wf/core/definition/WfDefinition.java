@@ -1,5 +1,6 @@
 package com.zifang.z.wf.core.definition;
 
+import com.zifang.util.core.lang.StringUtil;
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -323,7 +324,7 @@ public class WfDefinition implements Serializable {
         }
         String key = linkName.trim();
         for (WfNode node : nodeNodes()) {
-            if (node.getType() == WfNodeType.LINK_CATCH && key.equals(trimToNull(node.getLinkName()))) {
+            if (node.getType() == WfNodeType.LINK_CATCH && key.equals(StringUtil.trimToNull(node.getLinkName()))) {
                 hits.add(node);
             }
         }
@@ -341,10 +342,6 @@ public class WfDefinition implements Serializable {
     public WfNode linkTargetOf(String linkName) {
         List<WfNode> hits = linkCatchesOf(linkName);
         return hits.size() == 1 ? hits.get(0) : null;
-    }
-
-    private static String trimToNull(String value) {
-        return value == null ? null : value.trim();
     }
 
     /**
