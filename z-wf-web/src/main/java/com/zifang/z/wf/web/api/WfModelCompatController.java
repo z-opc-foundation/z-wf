@@ -1,5 +1,6 @@
 package com.zifang.z.wf.web.api;
 
+import com.zifang.util.core.lang.StringUtil;
 import com.zifang.util.core.meta.Result;
 import com.zifang.util.json.JsonUtil;
 import com.zifang.util.json.model.JsonArray;
@@ -106,7 +107,7 @@ public class WfModelCompatController {
     @PostMapping("/graph")
     @BizApi(summary = "保存设计稿 (LogicFlow 图数据)，同 key 覆盖式", description = "保存设计稿 (LogicFlow 图数据)，同 key 覆盖式。 只做形状自检（非空 / 有节点 / 有 start），语义错误留到部署时才报， 避免用户画到一半就被拦 —— 与 z-camuda 行为一致。", tags = { "z-wf" })
     public Result<String> saveGraph(@RequestBody @BizParam(name = "request", type = BizField.FieldType.JSON, description = "", position = BizParam.Position.BODY) Map<String, String> request) {
-        String processKey = trim(request.get("processKey"));
+        String processKey = StringUtil.trimToNull(request.get("processKey"));
         String graph = request.get("graph");
         if (processKey == null) {
             return Result.fail("processKey 不能为空");
@@ -133,8 +134,8 @@ public class WfModelCompatController {
     @PostMapping("/deploy")
     @BizApi(summary = "把已保存的设计稿发布为新的流程定义版本", description = "把已保存的设计稿发布为新的流程定义版本。 本引擎原生支持 LogicFlow JSON（{\"logicflow\": {...}}）， 所以不走 BPMN 中转：包装后直接 deployJson，天然产生新版本。", tags = { "z-wf" })
     public Result<Map<String, Object>> deploy(@RequestBody @BizParam(name = "request", type = BizField.FieldType.JSON, description = "{@code {processKey, name}}；name 为空时用流程 key", position = BizParam.Position.BODY) Map<String, String> request) {
-        String processKey = trim(request.get("processKey"));
-        String name = trim(request.get("name"));
+        String processKey = StringUtil.trimToNull(request.get("processKey"));
+        String name = StringUtil.trimToNull(request.get("name"));
         if (processKey == null) {
             return Result.fail("processKey 不能为空");
         }
@@ -343,10 +344,6 @@ public class WfModelCompatController {
             }
         }
         return null;
-    }
-
-    private static String trim(String s) {
-        return s == null || s.trim().isEmpty() ? null : s.trim();
     }
 
     private static String quote(String s) {
