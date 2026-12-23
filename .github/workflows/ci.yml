@@ -14,22 +14,86 @@ concurrency:
 
 jobs:
   build:
-    name: build (JDK 8)
+    name: build (JDK 17)
     runs-on: ubuntu-latest
+    timeout-minutes: 30
 
     steps:
       - uses: actions/checkout@v4
 
-      - name: Set up JDK 8
+      # 内部制品(z-boot-parent 1.2.6 / z-util 1.2.16·1.2.17·1.2.19 / z-meta 1.0.2 /
+      # z-ext 1.2.6 / z-ctc 1.0.10)未发 Maven Central, 且 Central 上的同名 z-boot-parent
+      # 1.2.6 是旧内容(z-util 1.2.12) ⇒ 先按固定提交从源码装进本地仓库再构建.
+      - name: Checkout dependency sources (pinned commits)
+        uses: actions/checkout@v4
+        with:
+          repository: z-opc-foundation/z-boot
+          ref: 68bb2581babafde9f5f514f208adcd847c038eab
+          path: .bootstrap/z-boot
+
+      - name: Checkout z-util (1.2.16)
+        uses: actions/checkout@v4
+        with:
+          repository: z-opc-foundation/z-util
+          ref: a37091d435f4e977159b473857c0e126944479be
+          path: .bootstrap/z-util-1.2.16
+
+      - name: Checkout z-util (1.2.17)
+        uses: actions/checkout@v4
+        with:
+          repository: z-opc-foundation/z-util
+          ref: 20ddd45844c05f10b4b33db88d9ff958a0e4e03f
+          path: .bootstrap/z-util-1.2.17
+
+      - name: Checkout z-util (1.2.19)
+        uses: actions/checkout@v4
+        with:
+          repository: z-opc-foundation/z-util
+          ref: 6b1d7b6d3cb63ef108c3ce1390e83aa5cdf7fe28
+          path: .bootstrap/z-util-1.2.19
+
+      - name: Checkout z-meta (1.0.2)
+        uses: actions/checkout@v4
+        with:
+          repository: z-opc-foundation/z-meta
+          ref: 0816e51546e7b8845a46ab240a042b21cf3ebfb7
+          path: .bootstrap/z-meta
+
+      - name: Checkout z-ext (1.2.6)
+        uses: actions/checkout@v4
+        with:
+          repository: z-opc-foundation/z-ext
+          ref: ebd6b74b7857026081b02951202b1e3c01def3fe
+          path: .bootstrap/z-ext
+
+      - name: Checkout z-ctc (1.0.10)
+        uses: actions/checkout@v4
+        with:
+          repository: z-opc-foundation/z-ctc
+          ref: 2915931b78b33323005db49e698694a91b1a4bcd
+          path: .bootstrap/z-ctc
+
+      - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '8'
+          java-version: '17'
           cache: maven
 
-      # z-boot-parent 1.0.21 只在 repo1，不在源码树里，所以 parent 解析必须走网络。
-      # 但 z-util 系列的版本是本仓显式钉死的，装一次之后后续步骤可以离线跑，
-      # 用来验证"离线可构建"这条承诺。
+      - name: Install unreleased internal artifacts
+        run: |
+          set -e
+          mvn -B -ntp -DskipTests -f .bootstrap/z-boot/z-boot-parent/pom.xml install
+          mvn -B -ntp -DskipTests -f .bootstrap/z-util-1.2.16/pom.xml install
+          mvn -B -ntp -DskipTests -f .bootstrap/z-util-1.2.17/pom.xml install
+          mvn -B -ntp -DskipTests -f .bootstrap/z-util-1.2.19/pom.xml install
+          mvn -B -ntp -DskipTests -f .bootstrap/z-meta/pom.xml -pl z-meta-api,z-meta-openapi,z-meta-starter -am install
+          mvn -B -ntp -DskipTests -f .bootstrap/z-ext/pom.xml -pl z-ext-core,z-ext-spring-boot-starter -am install
+          mvn -B -ntp -DskipTests -f .bootstrap/z-ctc/pom.xml -pl z-ctc-common,z-ctc-asset-starter -am install
+          mvn -B -ntp -DskipTests -Dz-meta.version=1.0.2 -f .bootstrap/z-boot/z-boot-starter/pom.xml -pl z-boot-datasource-starter,z-boot-web-starter -am install
+
+      # parent(z-boot-parent 1.2.6)与全部内部制品已在上面装进本地仓库,
+      # 装一次之后后续步骤可以离线跑,用来验证"离线可构建"这条承诺。
       - name: Resolve dependencies
         run: mvn -B -q dependency:go-offline -DexcludeReactor=true || true
 
@@ -69,6 +133,25 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      # help:evaluate 解析根 pom 与 z-wf-admin 需要 z-boot-parent 1.2.6（Central 上的同名
+      # 1.2.6 是旧内容）⇒ 只装 parent 即可，不必装整套制品。
+      - name: Checkout z-boot (for parent pom)
+        uses: actions/checkout@v4
+        with:
+          repository: z-opc-foundation/z-boot
+          ref: 68bb2581babafde9f5f514f208adcd847c038eab
+          path: .bootstrap/z-boot
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - name: Install z-boot-parent
+        run: mvn -B -ntp -DskipTests -f .bootstrap/z-boot/z-boot-parent/pom.xml install
 
       - name: Verify tag matches pom revision
         run: |

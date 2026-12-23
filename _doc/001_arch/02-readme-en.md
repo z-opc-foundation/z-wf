@@ -432,14 +432,14 @@ The full item-by-item comparison against Camunda 7 is in
 ## Building
 
 ```bash
-export JAVA_HOME=$(/usr/libexec/java_home -v 1.8)
+export JAVA_HOME=$(/usr/libexec/java_home -v 17)
 mvn -o clean install
 
 # single test class — note -am, or you will test a stale jar from ~/.m2
 mvn -o -pl z-wf-admin -am test -Dtest=WfWebApiTest
 ```
 
-Requires JDK 8. Builds offline once dependencies are resolved.
+Requires JDK 17. Builds offline once dependencies are resolved.
 
 ---
 
