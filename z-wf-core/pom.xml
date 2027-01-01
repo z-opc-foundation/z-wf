@@ -40,17 +40,10 @@
             <artifactId>z-util-parser-json</artifactId>
         </dependency>
 
-        <!-- 条件表达式求值（网关 condition / 任务完成条件） -->
+        <!-- 条件表达式求值与脚本任务：走 ZLang 表达式引擎，不依赖 javax.script / Nashorn（JDK8+ 已弃用） -->
         <dependency>
             <groupId>io.github.yuku123</groupId>
-            <artifactId>z-util-expr-el</artifactId>
-        </dependency>
-
-        <!-- 脚本任务：走 z-util 自研 EL，不依赖 javax.script / Nashorn（JDK8+ 已弃用） -->
-        <dependency>
-            <groupId>io.github.yuku123</groupId>
-            <artifactId>z-util-expr-js</artifactId>
-            <optional>true</optional>
+            <artifactId>z-util-expr-zlang</artifactId>
         </dependency>
 
         <!-- JDBC 持久化实现（DataSource 由业务方提供，本模块只依赖 javax.sql） -->

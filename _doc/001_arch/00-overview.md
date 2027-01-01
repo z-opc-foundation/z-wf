@@ -22,7 +22,7 @@ Central 上 `io.github.yuku123:z-wf` 的 1.0.4 / 1.0.5 / 1.0.6 属于**另一个
 并把 1.x 排除在版本区间外。
 
 **技术栈：** Java 17 + Spring Boot + MyBatis（JDBC 持久化）+ z-util 家族
-（`z-util-core` / `z-util-flow` / `z-util-parser-json` / `z-util-expr-el` / `z-util-expr-js` /
+（`z-util-core` / `z-util-flow` / `z-util-parser-json` / `z-util-expr-zlang` /
 `z-util-jdbc`）+ Knife4j 接口文档 + React 19 / Vite 6 / antd 6 / LogicFlow 2（前端设计器）
 
 ## 2. 模块架构
@@ -171,7 +171,7 @@ z-wf/
 | `/api/wf` | 健康检查（`WfHealthController`） |
 | `/api/approval-center` | 审批中心（`WfApprovalCenterController`） |
 
-**上游依赖：** `z-util-{core, wf-kernel, parser-json, expr-el, expr-js, jdbc}`；
+**上游依赖：** `z-util-{core, flow, parser-json, expr-zlang, jdbc}`；
 starter 另引 `z-config-spring-boot-starter` 与 `z-rpc-spring-boot-starter`（**可选集成**）；
 web 引 `spring-boot-starter-web` + `swagger-annotations`（Knife4j 文档）。
 

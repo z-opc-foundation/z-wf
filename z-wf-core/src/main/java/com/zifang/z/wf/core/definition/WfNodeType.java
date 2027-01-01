@@ -98,7 +98,7 @@ public enum WfNodeType {
     /** 服务任务：调用 {@link com.zifang.z.wf.core.engine.delegate.WfJavaDelegate}。 */
     SERVICE_TASK("serviceTask"),
 
-    /** 脚本任务：执行 EL 表达式。 */
+    /** 脚本任务：执行 ZLang 表达式。 */
     SCRIPT_TASK("scriptTask"),
 
     /** 手工任务：创建任务但不预分配办理人，由认领（claim）产生办理人。 */

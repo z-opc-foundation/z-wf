@@ -54,7 +54,7 @@ public class WfUserTaskBehavior implements WfActivityBehavior {
     }
 
     /**
-     * 解析办理人：支持 {@code ${var}}（取流程变量）与 {@code ${expr}}（EL 求值）。
+     * 解析办理人：支持 {@code ${var}}（取流程变量）与 {@code ${expr}}（ZLang 表达式求值）。
      *
      * <p><b>fail-closed</b>：变量缺失时返回 {@code null}（任务进候选池待认领），
      * 而不是保留字面量串 —— 后者会让待办挂在一个不存在的用户名下。

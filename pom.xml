@@ -96,7 +96,7 @@
              理由不只是"整齐"：不同 z-util 版本会同时进 classpath
              （本仓原本就是 z-util-core 1.0.14 + z-util-flow 1.0.18 混用），
              而 kernel 是协议层，必须与 parser 同一版本，否则同一套 BPMN 语义出现两份实现。 -->
-        <z-util.version>1.2.19</z-util.version>
+        <z-util.version>1.2.23</z-util.version>
         <log4j2-impl.version>2.25.4</log4j2-impl.version>
 
     </properties>
@@ -118,12 +118,7 @@
             </dependency>
             <dependency>
                 <groupId>io.github.yuku123</groupId>
-                <artifactId>z-util-expr-el</artifactId>
-                <version>${z-util.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>io.github.yuku123</groupId>
-                <artifactId>z-util-expr-js</artifactId>
+                <artifactId>z-util-expr-zlang</artifactId>
                 <version>${z-util.version}</version>
             </dependency>
             <dependency>
@@ -155,11 +150,6 @@
             <dependency>
                 <groupId>io.github.yuku123</groupId>
                 <artifactId>z-util-expr-sql</artifactId>
-                <version>${z-util.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>io.github.yuku123</groupId>
-                <artifactId>z-util-expr-obj</artifactId>
                 <version>${z-util.version}</version>
             </dependency>
             <dependency>

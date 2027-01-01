@@ -8,13 +8,13 @@ import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.zifang.util.expr.el.ElEvaluator;
+import com.zifang.util.zlang.ZEvaluator;
 
 /**
  * 条件表达式求值器 —— 网关分支与任务完成条件的唯一求值入口。
  *
  * <p><b>为什么自己再包一层，而不是直接用 z-util-flow 的 {@code GatewayEvaluator}：</b>
- * kernel 那份的实现策略是"把标识符前加 {@code #} 变成 SpEL 风格再喂 EL"，它是为
+ * kernel 那份的实现策略是"把标识符前加 {@code #} 再喂 ZLang 表达式模式"，它是为
  * 内存引擎的单点网关设计的。z-wf 侧多出三个真实需求：
  * <ol>
  *   <li><b>失败策略可配</b>：条件求值抛异常时，生产引擎不能默认当 false（会把审批流静默卡死），
@@ -25,7 +25,7 @@ import com.zifang.util.expr.el.ElEvaluator;
  *   <li><b>求值轨迹</b>：排他网关走错分支时，需要能回答"当时变量是什么、条件求成了什么"。</li>
  * </ol>
  *
- * <p>表达式语法沿用 z-util-expr-el：比较 / 逻辑 / 三目 / 括号 / 字符串字面量 / 方法调用。
+ * <p>表达式语法沿用 ZLang 表达式模式：比较 / 逻辑 / 三目 / 括号 / 字符串字面量 / 方法调用。
  * 同时接受带壳 {@code ${...}} 与裸表达式两种写法（与 kernel 一致）。
  *
  * @author zifang
@@ -66,7 +66,7 @@ public class WfExpressionEvaluator {
             return true;
         }
         // ---- 未定义变量：fail-closed ----
-        // 这一步不能省。z-util 的 EL 在变量缺失时把 null 当 0 参与比较（实测
+        // 这一步不能省。ZLang 表达式模式在变量缺失时把 null 当 0 参与比较（实测
         // `amount < 1000` 在 amount 未设时求值为 true）。对审批流来说这是危险的：
         // "金额未知" 会被当成 "金额 0"，于是本该升级到总经理的大额单据
         // 悄悄走了低额审批分支 —— 而且没有任何报错。
@@ -97,7 +97,7 @@ public class WfExpressionEvaluator {
      *   <li>方法调用名（标识符紧跟 {@code (}）与点号后的属性名（{@code obj.field}）</li>
      * </ul>
      * 最后一条是刻意的宽松处理：{@code user.dept} 里的 {@code dept} 不算未定义变量，
-     * 因为它是对象属性而非流程变量，取不到时由 EL 自己处理。
+     * 因为它是对象属性而非流程变量，取不到时由 ZLang 表达式自己处理。
      */
     private List<String> undefinedIdentifiers(String expression, Map<String, Object> variables) {
         List<String> undefined = new ArrayList<>();
@@ -143,7 +143,7 @@ public class WfExpressionEvaluator {
                 boolean defined = false;
                 if (variables != null) {
                     defined = variables.containsKey(ident)
-                            // 允许 EL 风格 #name
+                            // 允许 ZLang 表达式风格 #name
                             || variables.containsKey(ident.startsWith("#") ? ident.substring(1) : ident);
                 }
                 if (!defined && !undefined.contains(ident)) {
@@ -172,11 +172,7 @@ public class WfExpressionEvaluator {
             return null;
         }
         String normalized = stripBraces(expression.trim());
-        ElEvaluator evaluator = new ElEvaluator();
-        if (variables != null && !variables.isEmpty()) {
-            evaluator.setVariables(variables);
-        }
-        return evaluator.eval(normalized);
+        return new ZEvaluator().eval(normalized, variables);
     }
 
     /**
@@ -237,7 +233,7 @@ public class WfExpressionEvaluator {
     /**
      * 结果转布尔。
      *
-     * <p>数值按"非 0 即真"，字符串按"非空即真"（与 EL 规范一致）。
+     * <p>数值按"非 0 即真"，字符串按"非空即真"（与 ZLang 表达式口径一致）。
      */
     private boolean toBoolean(Object result) {
         if (result instanceof Boolean) {

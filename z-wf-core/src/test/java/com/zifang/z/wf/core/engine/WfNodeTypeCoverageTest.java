@@ -254,7 +254,7 @@ class WfNodeTypeCoverageTest {
     @Test
     @DisplayName("scriptTask：执行脚本后穿透")
     void scriptTaskRuns() {
-        // 注意：scriptTask 的 script 是"求值一个 EL 表达式"，不是"执行一段脚本"。
+        // 注意：scriptTask 的 script 是"求值一个 ZLang 表达式"，不是"执行一段脚本"。
         // 它拿不到 context 引用，因此写不进变量，除非配 resultVariable。
         WfDefinition definition = deploy("<startEvent id=\"s1\"/>\n"
                 + "<scriptTask id=\"sc1\" zifang:script=\"${amount * 2}\"/>\n"

@@ -59,7 +59,7 @@
 |---|---|---|
 | 执行模型 | Camunda PVM | 自研 token 执行树（enter/leave 分离、fork/join） |
 | 持久化 | Camunda `ACT_*` 表 | 自有 `ZWF_*` 14 张表 + 乐观锁 CAS |
-| 条件求值 | Camunda JUEL | `z-util-expr-el` + **未定义变量 fail-closed** |
+| 条件求值 | ZLang 表达式 | `z-util-expr-zlang` + **未定义变量 fail-closed** |
 | 流程定义 | Camunda BPMN 引擎 | 同一套 BPMN 语义，协议层与 `z-util-flow` 共用 |
 
 **升到 2.0.1 同时解决两件事**：
@@ -95,7 +95,7 @@ mvn -o install
 
 版本治理：parent `z-boot-parent:1.2.6`（`relativePath` 留空，源码在 z-boot 仓；Central 上的同名 1.2.6 是旧内容，CI 会按固定提交从源码装）；
 兄弟仓版本槽位由 parent 自身下发（`z-util.version` 1.2.16）；
-本仓 `z-util.version` 显式覆盖为 `1.2.19`（要对齐 `z-util-flow` —— kernel 是协议层，必须与 parser 同版本）。
+本仓 `z-util.version` 显式覆盖为 `1.2.23`（要对齐 `z-util-flow` —— kernel 是协议层，必须与 parser 同版本）。
 本仓自己声明 `flatten-maven-plugin`——父链那条是 `<inherited>false</inherited>`，
 不开会让 `${revision}` 字面量泄漏到装/发出去的 pom 里，消费方解析必然失败。
 
@@ -201,7 +201,7 @@ WorkflowConfiguration back = ZUtilWfBridge.toWorkflowConfiguration(definition);
 <process id="leaveProcess" name="请假流程" zifang:category="审批">
     <startEvent id="start1" name="提交申请"/>
     <userTask id="task1" name="经理审批"
-              zifang:assignee="${leaderId}"          <!-- 支持 EL 动态办理人 -->
+              zifang:assignee="${leaderId}"          <!-- 支持 ZLang 动态办理人 -->
               zifang:formKey="leaveForm"
               zifang:candidateGroups="dept-managers"
               zifang:candidateUsers="u1,u2"
@@ -216,7 +216,7 @@ WorkflowConfiguration back = ZUtilWfBridge.toWorkflowConfiguration(definition);
 </process>
 ```
 
-`zifang:assignee` 支持 EL（如 `${leaderId}`），取不到变量时 fail-closed（不猜办理人）。
+`zifang:assignee` 支持 ZLang 表达式（如 `${leaderId}`），取不到变量时 fail-closed（不猜办理人）。
 
 ### 3.2 节点类型
 
@@ -296,7 +296,7 @@ Camunda 导出的模型可直接部署。
 - **实例数从任务反推，不另存计数。** 任务本身就是实例，统计是数出来的，
   不会与 `terminate` 作废、`force-complete` 补办、并发修改之间漂移
 - **逐实例派不同人**靠 `zifang:loopAssignees` + `${loopAssignee}`，
-  不用 `${approvers[loopCounter]}` —— 实测 z-util 的 EL 不支持变量下标
+  不用 `${approvers[loopCounter]}` —— 实测 ZLang 表达式不支持变量下标
 - 完成条件里的变量名拼错会因 fail-closed 判"不成立"，而会签语义下
   "不成立"= "继续等"，于是流程**永远**卡死且无报错。所以校验器要求完成条件
   必须引用标准循环变量，否则部署期就报错
@@ -416,10 +416,10 @@ advance() = leave(token) + 沿出线 enter(下一个 token)
 
 ### 4.1 条件求值：fail-closed 是审批红线
 
-`WfExpressionEvaluator` 求值前先扫出表达式里的未定义标识符（跳过字符串字面量、EL 关键字、
+`WfExpressionEvaluator` 求值前先扫出表达式里的未定义标识符（跳过字符串字面量、表达式关键字、
 紧跟 `(` 的方法名、`.` 后的属性名），**有则直接判 false** 并 WARN，由 `defaultFlow` 兜底。
 
-原因：z-util 的 EL 在变量缺失时把 `null` 当 `0` 参与比较，实测 `amount < 1000` 在 `amount`
+原因：z-util 表达式引擎在变量缺失时把 `null` 当 `0` 参与比较，实测 `amount < 1000` 在 `amount`
 未设时求值为 `true`——"金额未知"被当成"金额 0"，本该升级到大额审批的单据悄悄走了低额分支，
 **且无任何报错**。
 
@@ -672,7 +672,7 @@ README 自守卫在 `z-wf-core/src/test/java/com/zifang/z/wf/core/ReadmeClaimsTe
 | 汇合永远不通过 | 汇合判定没跳过"快照里的自己" |
 | 任务办结了流程还 ACTIVE | `leave()` 改过的既有 token 没落库 |
 | 并行分支任务归属错乱 | 并行网关共用单 token，未 fork |
-| 大额审批走了低额分支，无报错 | 未定义变量在 EL 里被当 0 |
+| 大额审批走了低额分支，无报错 | 未定义变量在表达式里被当 0 |
 | 内存存储第一次拷贝就炸 | `Date` 走 JSON 深拷贝变 `Long` |
 | 候选人在库里明明有，认领却说不在范围内 | `fromJsonQuietly(json, List.class)` 静默返回空 |
 | 流程定义反序列化后 `startTime` 为 null | `WfDefinition` 含 `Date`，JSON 往返静默失败 |
@@ -698,13 +698,13 @@ README 自守卫在 `z-wf-core/src/test/java/com/zifang/z/wf/core/ReadmeClaimsTe
 
 | 模块 | 自研依赖 |
 |---|---|
-| `z-wf-core` | `z-util-core`（Result/PageResult）、`z-util-flow`（协议层）、`z-util-parser-json`（JSON 定义解析）、`z-util-expr-el`（网关条件求值）、`z-util-expr-js`（脚本任务）、`z-util-jdbc`（JDBC 支撑，optional） |
+| `z-wf-core` | `z-util-core`（Result/PageResult）、`z-util-flow`（协议层）、`z-util-parser-json`（JSON 定义解析）、`z-util-expr-zlang`（网关条件求值 + 形状引擎）、`z-util-jdbc`（JDBC 支撑，optional） |
 | `z-wf-web` | `z-wf-core`、`z-util-core` |
 | `z-wf-starter` | `z-wf-web`、`z-config-spring-boot-starter`、`z-rpc-spring-boot-starter` |
 | `z-wf-admin` | `z-wf-starter`/`z-wf-web`/`z-wf-core`、`z-config`/`z-rpc` starter |
 
 **没有** fastjson / gson / dom4j / jdom / javax.el 这类替代品。
-JSON 走 `z-util-parser-json`，条件求值走 `z-util-expr-el`，BPMN 语义与 z-util-flow 共用。
+JSON 走 `z-util-parser-json`，条件求值走 `z-util-expr-zlang`，BPMN 语义与 z-util-flow 共用。
 
 ### 12.2 第三方依赖（仅平台职责）
 
@@ -729,17 +729,17 @@ classpath 上同时存在 `z-util-core 1.0.14` 与 `z-util-flow 1.0.18` —— �
 （本仓的 dependencyManagement 优先级高于 import 的 BOM），**传递依赖也要钉**
 （dependencyManagement 对传递依赖同样生效，否则 z-util-jdbc / z-config / z-rpc
 拖进来的 z-util-aop、z-util-bc、z-util-expr-sql 会停在 1.0.14）。
-本仓已钉 12 个 z-util 坐标，全部解析到 1.2.19。
+本仓已钉 10 个 z-util 坐标，全部解析到 1.2.23。
 
 `z-wf-admin` 是另一条线，**必须单独钉**：它是 **own-parent**（parent = `spring-boot-starter-parent`），
 根仓的属性与 dependencyManagement **根本到不了它**（没有那条父子继承链）。
 它只能自己 import `z-boot-parent:1.2.6` 拿权威（该 parent 把 z-util 槽位管在 1.2.16），
-再在自己的 dependencyManagement 里钉住 14 个 z-util 坐标，
-`z-util.version` 显式覆盖为 `1.2.19`，与根仓同版本。
+再在自己的 dependencyManagement 里钉住 13 个 z-util 坐标，
+`z-util.version` 显式覆盖为 `1.2.23`，与根仓同版本。
 （own-parent 的实测症状比上面那条更隐蔽：根仓 `pom.xml` 里 `z-util.version` 明明写着同一个版本，
 `z-wf-admin` 的 `dependency:tree` 仍然全是 1.0.19 —— 父链那条根本没生效。）
 
-实测（2026-10-20，`mvn -o dependency:tree` 全 reactor）：树里 19 个 z-util 坐标**全部解析到 1.2.19**，零混装。
+实测（2026-10-20，`mvn -o dependency:tree` 全 reactor）：树里 18 个 z-util 坐标**全部解析到 1.2.23**，零混装。
 原先「钉不到」的两项 `z-util-dsl`、`z-util-proxy` 现在**根本不出现在树上** ——
 `z-util-jdbc` 1.2.6 不再拖这两个，那条发布缺口在本仓自动消失。
 

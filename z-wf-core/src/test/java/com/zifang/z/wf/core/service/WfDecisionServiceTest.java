@@ -45,7 +45,7 @@ import com.zifang.z.wf.core.service.WfEngineException;
  *       这是 DMN 的标准多值输出语义，不是本实现自创的。</li>
  *   <li><b>输入项引用未定义变量 ⇒ 该规则不命中</b>（而不是当它成立），
  *       与网关条件同一条 fail-closed 约定。</li>
- *   <li><b>FEEL 构造在部署期就被挡下</b>。本仓用的是 z-util 的 EL，与 FEEL
+ *   <li><b>FEEL 构造在部署期就被挡下</b>。本仓用的是 ZLang 表达式，与 FEEL
  *       不是同一门语言；留着它的话，症状是「那条规则永远不命中」而表上完全看不出异常。</li>
  * </ol>
  */
@@ -565,7 +565,7 @@ class WfDecisionServiceTest {
         assertTrue(ex.getMessage().contains("区间"),
                 "报错要点名是区间: " + ex.getMessage());
         assertTrue(ex.getMessage().contains("FEEL"),
-                "报错要说清原因是「本实现的 EL 不是 FEEL」，"
+                "报错要说清原因是「本实现的 ZLang 表达式不是 FEEL」，"
                         + "否则作者会以为自己的 DMN 写错了: " + ex.getMessage());
 
         assertThrows(WfDefinitionException.class,
@@ -577,13 +577,13 @@ class WfDecisionServiceTest {
     @Test
     @DisplayName("数组下标不会被误当成 FEEL 区间")
     void arrayIndexIsNotMistakenForFeelRange() {
-        // `[` 单独出现是本仓 EL 支持的数组下标，不是 FEEL 区间；
+        // `[` 单独出现是本仓 ZLang 表达式支持的数组下标，不是 FEEL 区间；
         // 闸门若只看 `[` 就会把正常写法一起挡掉。
         String xml = singleRule("UNIQUE", "items[x] > 100", "\"a\"", null)
                 .replace("<inputExpression id=\"ie\"><text>x</text>",
                         "<inputExpression id=\"ie\"><text>items</text>");
         assertNotNull(decisions.deployDecision(xml),
-                "数组下标是本仓 EL 支持的写法，不该被 FEEL 闸门拦下");
+                "数组下标是本仓 ZLang 表达式支持的写法，不该被 FEEL 闸门拦下");
     }
 
     // ==================== 夹具 ====================

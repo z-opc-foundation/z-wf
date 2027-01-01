@@ -116,7 +116,7 @@ public class WfDmnEvaluator {
      * 「隐含等值」的写法，建模工具导出的文件里到处都是 {@code == "SILVER"} 这种形状。
      *
      * <p>直接拿 {@code > 5000} 去求值会得到「没有左操作数」，
-     * 而本仓的 EL 对那种输入<b>不抛异常、只是求不出值</b> ——
+     * 而本仓的 ZLang 表达式对那种输入<b>不抛异常、只是求不出值</b> ——
      * 于是<b>每一条规则都不命中</b>，决策结果永远是空，且没有任何报错。
      * 这不是"边界情况退化"，是这张表彻底失效。
      *
@@ -160,7 +160,7 @@ public class WfDmnEvaluator {
         return "(" + literal + ") == " + test;
     }
 
-    /** 变量值 → EL 字面量。字符串要带引号并转义，否则含空格的值会被当成多个 token。 */
+    /** 变量值 → ZLang 表达式字面量。字符串要带引号并转义，否则含空格的值会被当成多个 token。 */
     private String literalOf(Object value) {
         if (value instanceof Number || value instanceof Boolean) {
             return String.valueOf(value);

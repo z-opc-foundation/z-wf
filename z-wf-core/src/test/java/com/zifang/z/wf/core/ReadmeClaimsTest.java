@@ -989,7 +989,7 @@ public class ReadmeClaimsTest {
         String readme = readme();
         // README 里这句话出现两次（根仓一次、admin 一次），replace 全部替换 ——
         // 逐处全判要的就是这个效果：改一处就够红。
-        String mutated = readme.replace("`z-util.version` 显式覆盖为 `1.2.19`",
+        String mutated = readme.replace("`z-util.version` 显式覆盖为 `1.2.23`",
                 "`z-util.version` 显式覆盖为 `9.9.9`");
         assertFalse(mutated.equals(readme), "合成变异没生效：README 里没找到 z-util 版本声明那一处");
         AssertionError err = assertThrows(AssertionError.class, () -> assertConsistent(mutated, facts()));
@@ -1001,7 +1001,7 @@ public class ReadmeClaimsTest {
     @DisplayName("牙口：z-util 坐标数改错必红，且报错指向钉版那条主张")
     void mutatedZUtilCountMustFail() {
         String readme = readme();
-        String mutated = readme.replace("已钉 12 个 z-util 坐标", "已钉 99 个 z-util 坐标");
+        String mutated = readme.replace("已钉 10 个 z-util 坐标", "已钉 99 个 z-util 坐标");
         assertFalse(mutated.equals(readme), "合成变异没生效：README 里没找到坐标数声明那一处");
         AssertionError err = assertThrows(AssertionError.class, () -> assertConsistent(mutated, facts()));
         assertTrue(err.getMessage().contains("99"), "报错没指出被改坏的坐标数：\n" + err.getMessage());

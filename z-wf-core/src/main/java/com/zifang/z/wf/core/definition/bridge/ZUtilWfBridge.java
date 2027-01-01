@@ -68,7 +68,7 @@ import com.zifang.z.wf.core.definition.WfNodeType;
  *
  * <p><b>两个引擎在条件求值上的行为差异（选型时要知道）。</b>
  * z-util-flow 的 {@code GatewayEvaluator} 对空表达式返回 {@code true}，
- * 且底层 {@code ElEvaluator} 会把未定义变量当 {@code null} 参与比较；
+ * 且底层 {@code ZEvaluator} 会把未定义变量当 {@code null} 参与比较；
  * z-wf 的 {@code WfExpressionEvaluator} 对未定义标识符 <b>fail-closed</b>（判 false）
  * 并交给 {@code defaultFlow} 兜底。带条件的审批流程请用 z-wf 那一侧求值。
  *

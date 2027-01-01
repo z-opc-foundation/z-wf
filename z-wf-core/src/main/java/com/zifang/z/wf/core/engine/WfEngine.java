@@ -566,8 +566,8 @@ public class WfEngine {
      * 放进流程变量会互相覆盖，最后一个实例的值会把前面的盖掉。
      *
      * <p>集合元素在<b>分叉时用 Java 取</b>，而不是在表达式里写
-     * {@code ${approvers[loopCounter]}}：实测 z-util 的 EL 不支持变量下标
-     * （{@code approvers[1]} 可以，{@code approvers[loopCounter]} 抛 ElException）。
+     * {@code ${approvers[loopCounter]}}：实测 ZLang 表达式不支持变量下标
+     * （{@code approvers[1]} 可以，{@code approvers[loopCounter]} 抛 ZLangException）。
      */
     /**
      * 多实例宿主上，为 {@code parallelMultiple="true"} 的边界<b>按实例</b>起表。

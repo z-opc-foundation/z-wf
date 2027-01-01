@@ -6,9 +6,9 @@ import com.zifang.z.wf.core.model.WfExecution;
 import com.zifang.z.wf.core.model.WfTask;
 
 /**
- * 脚本任务行为 —— 执行节点上的 EL 脚本。
+ * 脚本任务行为 —— 执行节点上的 ZLang 表达式。
  *
- * <p>求值走 z-util 自研的 EL 引擎（{@code WfExpressionEvaluator}），不依赖
+ * <p>求值走 ZLang 表达式引擎（{@code WfExpressionEvaluator}），不依赖
  * {@code javax.script} / Nashorn：JDK8 之后 Nashorn 被标记弃用、JDK15 起被移除，
  * 把流程脚本能力绑在它上面等于给自己埋一颗定时炸弹。
  *

@@ -171,7 +171,7 @@ Three things worth knowing:
   instance, so the count cannot drift against `terminate`, `force-complete`, or
   concurrent edits
 - Per-instance assignees come from `zifang:loopAssignees` + `${loopAssignee}`,
-  **not** `${approvers[loopCounter]}` — the EL does not support variable
+  **not** `${approvers[loopCounter]}` — the ZLang expression mode does not support variable
   subscripts (`${approvers[1]}` works, `${approvers[loopCounter]}` throws)
 - A typo'd variable in `completionCondition` evaluates fail-closed, which in
   countersign means "keep waiting" — the process would hang forever with no

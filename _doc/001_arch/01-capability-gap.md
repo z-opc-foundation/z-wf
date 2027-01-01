@@ -148,7 +148,7 @@
 | `exclusiveGateway` / `parallelGateway` / `inclusiveGateway` | ✅ | 三者的**汇合**语义在第 27 轮统一到 Camunda：**排他网关恒为穿透**（到达的 token 各自往下走，不合并）、并行与包容恒为合并（等齐再合并成一条）。此前 `isJoin` 只看「多条入线 + 多个来源」而**压根不看节点类型**，于是排他网关也把并行 token 合并了 —— 「法务审」与「财务审」并行结束后经排他网关进入下一步，本引擎只建**一条**待办而 Camunda 建两条，从 Camunda 导入的模型会静默少掉一条分支，流程图上看不出任何提示（这是**行为变更**，见文末第 27 轮记录） |
 | `callActivity` | ✅ | 本轮修好 `resultExpression` 死字段（解析了但从不求值），并拆出 `resultVariable`；被调流程启动失败不再被吞掉 |
 | **嵌入式 `subProcess`** | 🟡 | **第 14 轮补上**：容器里画了节点就走内联执行 —— token 进入时落到**内联起始节点**（容器内无入线者），跑到**内联结束事件**（容器内的 `endEvent`）时回到容器、沿容器自己的出线继续走主图。内联子图展开在**父实例的同一棵 token 树里**（不建子实例），所以并行汇合、轨迹父子归属沿用主图机制。**嵌套内联子流程与挂在容器上的边界事件已补齐**（第 48 轮）：内层跑完依次回到外层与主流程；挂在容器上的中断型边界事件会中断容器作用域内的任务与 token 并走边界分支。**仍保留的刻意限制**：内联子图里的**死胡同**（有入线、无出线、又不是结束事件）部署期报错，不能算成出口；多实例 subProcess 仍未支持。**与 Camunda 的显式差异**：内联子流程**没有独立作用域**，内层节点与主流程共享流程级变量 |
-| **`multiInstance`**（会签/或签/计数） | ✅ | 并行与串行都已实现，三种展开方式二选一或组合：`loopCardinality`（作者写死个数）/ **`collection` 集合迭代（第 11 轮补上，实例数由集合大小决定）** / **`isSequential="true"` 逐个串行（第 11 轮补上）**，加 `completionCondition` 即或签与计数会签。`elementVariable` 把集合当前元素绑成局部变量（绑**原值**，`loopAssignee` 仍给字符串形式）。**两个易错处都做了 fail-closed**：集合取不到 / 不是集合 ⇒ 停成内部终止而不是当空集合放行（后者会让整个会签节点被静默跳过）；串行下集合中途变短 ⇒ 报错停住而不是少办几个人。**第 33 轮补上多实例上的边界事件语义**（`parallelMultiple`，并修掉"被中断后其余 token 变僵尸导致流程永久不结束"）—— 见 `boundaryEvent` 行与本轮小节。**剩余**：`collection` 的下标 EL（`${approvers[loopCounter]}`，见下）、多实例嵌套、**`zifang:assignee` 不支持「字面量 + EL」混排**（`assignee="boss-${leader}"` 会被整个当成字面量用户名，见下） |
+| **`multiInstance`**（会签/或签/计数） | ✅ | 并行与串行都已实现，三种展开方式二选一或组合：`loopCardinality`（作者写死个数）/ **`collection` 集合迭代（第 11 轮补上，实例数由集合大小决定）** / **`isSequential="true"` 逐个串行（第 11 轮补上）**，加 `completionCondition` 即或签与计数会签。`elementVariable` 把集合当前元素绑成局部变量（绑**原值**，`loopAssignee` 仍给字符串形式）。**两个易错处都做了 fail-closed**：集合取不到 / 不是集合 ⇒ 停成内部终止而不是当空集合放行（后者会让整个会签节点被静默跳过）；串行下集合中途变短 ⇒ 报错停住而不是少办几个人。**第 33 轮补上多实例上的边界事件语义**（`parallelMultiple`，并修掉"被中断后其余 token 变僵尸导致流程永久不结束"）—— 见 `boundaryEvent` 行与本轮小节。**剩余**：`collection` 的下标表达式（`${approvers[loopCounter]}`，见下）、多实例嵌套、**`zifang:assignee` 不支持「字面量 + 表达式」混排**（`assignee="boss-${leader}"` 会被整个当成字面量用户名，见下） |
 | `boundaryEvent` | ✅ | **错误边界**：`<errorEventDefinition errorRef>` + `WfRuntimeService#handleBpmnError` + `BpmnError`。**定时器边界**：`<timerEventDefinition>` + Job 执行器。**消息/信号边界**：`<messageEventDefinition messageRef>` / `<signalEventDefinition signalRef>`，token 一进入宿主节点就作为订阅挂在 `ZWF_JOB` 上，`triggerMessage`（点对点）/ `broadcastSignal`（广播）到达时**打断**在办的流程：宿主待办作废、token 走补偿分支。**非中断型（`cancelActivity="false"`）第 12 轮补上**：宿主 token 一步不动、待办不撤，**另起一条 token** 从边界出发走补偿分支，两条在下游汇合点碰头 —— 这就是"超时只提醒、不打断审批"。**第 33 轮补上 `parallelMultiple` 并修掉一个永久挂死的真缺陷**，详见本轮小节 |
 | **`intermediateCatchEvent`** | 🟡 | ✅ 已实现（消息 / 信号 / **定时器**三种事件定义）：token 停在该节点挂一条 `EVENT_MESSAGE` / `EVENT_SIGNAL` / `EVENT_TIMER` 订阅，**不建人工待办** —— 它等的是消息不是某个人，退化成待办的话事件网关就变成"让 N 个人同时点"。**也支持不经网关的普通用法**（流程里直接写、等消息继续），此时只前进自己不与任何分支互斥。**孤立定时器捕获已支持**（第 48 轮）：不再要求必须作为事件网关分支，token 停在节点上挂 `EVENT_TIMER`，到期由执行器续跑。**`conditionalEventDefinition`（第 21 轮补上）**：条件**叠加**在事件类型之上而不是二选一，回答的是「超时 3 天<b>而且</b>金额超过 1 万才提醒」—— BPMN 的互斥规则写不出这个「而且」，报错二选一等于逼作者要么没条件、要么没有事件类型。**求值在「事件到达那一刻」而不是建订阅时**（审批金额、已过天数往往在等待期间才定下来；建订阅时求值等于用还没发生的事实决定分支，症状是「金额明明超了却不提醒」）。**条件不成立时不删订阅、不推进、不作废兄弟分支**，并写一条带条件原文的评论留痕（排障要能直接读出「条件当时是假的」）。**投递方拿到的报错要与「没人订阅」分开**——两者的处置完全相反（前者去看变量，后者去建流程），合成一句"没反应"会把人带偏。**求值异常判「不成立」而不是放行**：放行等于把一条本该继续等的分支提前推进、流程就此走错且无报错。**定时器与消息/信号相反**：它是引擎自己在跑，条件不满足就静默跳过，抛出去会让一个正常到点的 job 变成失败并重试、而它永远不会成功，重试耗尽后还被记成一条故障。**条件不提供事件类型**（答「够不够格」不答「等什么」），只有条件没有 message/signal/timer 仍报 ERROR。**边界事件上不许挂条件**（打断型与竞速型语义互斥，同「抛事件不许挂边界事件」）。**`escalationEventDefinition`（升级捕获）已支持**（第 48 轮）：抛升级后按 `escalationRef` 唤醒停在中间捕获事件上的 token 并继续往前走。
 | `intermediateThrowEvent` | ✅ | **第 18 轮原生实现** `WfNodeType.THROW_EVENT` + `WfThrowEventBehavior`。此前它是「不支持的元素」、部署期报 ERROR（见 §4）—— 也就是说**一份真实的 Camunda 流程里只要出现 throwEvent，本引擎就部署不了**。语义：**token 抵达即把事件投出去，自己继续往下走**（穿透、不建待办、不等待）。与 `serviceTask`/`sendTask` 的共同点是穿透，区别是它由引擎自己投递、不需要业务方实现 delegate。`signalRef` 走广播、`messageRef` 走点对点。**投递必须发生在落库之后** —— behavior 处在单实例事务内部，当场投出去的话，被唤醒的那条读到的是尚未落库的旧状态，内层推进完又被外层回写覆盖，现象是「事件到了但流程没动」且无异常（典型丢更新）。为此把十来条推进路径的收口统一到 `finishTransaction`：判完成 → 投递 → 必要时刷新调用方持有的实例快照。**「没人订阅」不是错误**（抛事件是发布式动作，有没有人听不改变它该继续往下走），但会写一条投递记录（唤醒 N 个）——留痕是「不静默」的兑现方式；**多条候选仍然报错**（点对点必须知道被谁接了）。**支持自唤醒**（流程给自己发信号唤醒自己的另一条分支），靠的是投递后刷新返回的实例快照。部署期三条硬规矩：必须给事件引用、不能同时给两个、**不能挂边界事件**（抛事件是穿透的，边界只会得到一个永不触发的哑订阅） |
@@ -182,7 +182,7 @@
   在内存里看到的不一样。代价是「中途加签不加进来」——文档里明确写了这一点。
   集合中途**变短**则报错停住：实例数定了 3 个却取不到第 3 个，悄悄收口的后果是
   「以为三个人都批了，其实只批了两个」。
-- **EL 不支持变量下标**：实测 `${approvers[loopCounter]}` 抛 ElException
+- **ZLang 表达式不支持变量下标**：实测 `${approvers[loopCounter]}` 抛 ZLangException
   （`${approvers[1]}` 可以）。所以逐实例派不同人靠 `collection` + `elementVariable`
   （或旧写法 `zifang:loopAssignees`）+ `zifang:assignee="${loopAssignee}"`，
   索引在分叉时用 Java 取，不在表达式里做
@@ -224,7 +224,7 @@
 | 维度 | Camunda 7 | z-wf |
 |---|---|---|
 | 生命周期监听器 | ExecutionListener / TaskListener，按事件类型注册，几十个事件点 | 3 个 hook 接口共 15 个回调（`WfHookDispatcher`）。本轮做完行为级审计后修掉 3 处失效回调，并补了流转 / job 生命周期 / 任务消失三类事件点，详见下文 |
-| 表达式 | JUEL（`${}` / `#{}`） | z-util EL（`${}`） |
+| 表达式 | JUEL（`${}` / `#{}`） | ZLang 表达式（`${}` / 裸表达式） |
 | Java Delegate | `JavaDelegate` / `DelegateExpression` / `ClassDelegate` | `WfJavaDelegate` + `WfDelegateRegistry` |
 | 外部任务 Worker | `ExternalTaskService` | ✅ `WfExternalTaskService`（fetchAndLock / complete / **handleBpmnError（第 41 轮）** / fail / release / list）。`handleEscalation` **经核实不是缺口**（第 41 轮，`escalate` 按码广播已覆盖）。**单任务能力已齐**：第 48 轮补齐 `setVariableLocal` 与优先级；批量通过 `WfBatch`（JOB 对象，`jobType`/`jobTopic` 筛选，`setJobRetries`/`setPriority`）完成 |
 
@@ -313,7 +313,7 @@ z-wf 的定位是"审批流程引擎"，不是"Camunda 的完整复刻"。
 
 | # | 项目 | 理由 |
 |---|---|---|
-| 1 | ~~**多实例（会签/或签/计数）**~~ | ✅ **并行 + 串行 + `collection` 集合迭代均已实现**（第 11 轮）。剩余：变量下标 EL（引擎侧限制）、多实例嵌套 |
+| 1 | ~~**多实例（会签/或签/计数）**~~ | ✅ **并行 + 串行 + `collection` 集合迭代均已实现**（第 11 轮）。剩余：变量下标表达式（引擎侧限制）、多实例嵌套 |
 | 2 | ~~**变量服务**~~ | ✅ 本轮已补（`WfVariableService` + REST `GET/POST /api/wf/process/variables`）。剩余缺口：变量实例查询、类型化变量、变量作用域链（execution 级） |
 | 3 | ~~**BPMN 错误事件 + `handleBpmnError`**~~ | ✅ 本轮已实现（错误边界）。剩余：compensation |
 | 4 | ~~**边界事件 + 定时器 + Job 执行器**~~ | ✅ **已实现**：定时器 / 错误 / 消息 / 信号 / 外部 / 异步前置 / 异步后置七种共用 `ZWF_JOB` 一个载体，靠 `JOB_TYPE` 区分；事件网关的定时器分支（第 10 轮）与循环定时器 `timeCycle`（第 13 轮）也接上了同一个执行器。**剩余**：异步 job 优先级 |
@@ -2410,7 +2410,7 @@ Maven 的增量编译于是认为"源码没变"，**沿用变异时编译出的 
 本轮**漏了它**，代价是花了一整轮去查一个根本不存在的引擎 bug。
 ⇒ 判别式：**"改回去了却没生效"，先查编译产物，再怀疑代码**。
 
-**四、顺带记下但未修**：`zifang:assignee` 不支持「字面量 + EL」混排。
+**四、顺带记下但未修**：`zifang:assignee` 不支持「字面量 + 表达式」混排。
 `WfUserTaskBehavior#resolveAssignee` 要求整串**必须**以 `${` 开头且以 `}` 结尾，
 否则一律当字面量 —— 于是 `assignee="boss-${leader}"` 会派给
 名为 `boss-${leader}` 的用户，**待办永远没人能办，且不报错**。

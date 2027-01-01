@@ -42,10 +42,10 @@ import com.zifang.z.wf.core.persistence.WfPersistence;
  * 一个不带 {@code <decisionTable>} 的决策节点求不出值，
  * 而放行的症状是"这一跳什么都没算出来" —— 决策图里最难查的那种错。
  *
- * <p><b>只支持本仓 EL 写得出来的表达式，不支持 FEEL。</b>DMN 规范里的条件
+ * <p><b>只支持本仓 ZLang 表达式写得出来的表达式，不支持 FEEL。</b>DMN 规范里的条件
  * 写的是 FEEL（{@code [1..100] >}、{@code date("2024-01-01")}、{@code @"P1D"} 之类），
- * 而本仓用的是 z-util 的 EL（比较 / 逻辑 / 三目 / 括号 / 字符串字面量 / 方法调用）。
- * 两者<b>不是同一门语言</b>：把 FEEL 表达式喂给 EL，多半会求不出值。
+ * 而本仓用的是 `z-util-expr-zlang` 的 ZLang 表达式模式（比较 / 逻辑 / 三目 / 括号 / 字符串字面量 / 方法调用）。
+ * 两者<b>不是同一门语言</b>：把 FEEL 表达式喂给 ZLang 表达式，多半会求不出值。
  * 所以部署期就把能识别的 FEEL 构造挡下来并说清原因 ——
  * 留在运行期的话，症状是「某条规则永远不命中」，而作者会以为是条件写错了。
  *
@@ -453,7 +453,7 @@ public class WfDecisionService {
      * 而那正是把 FEEL 引进来要付出的代价。
      *
      * <p>所以这里的措辞是"**这一条本实现写不出来**"而不是"这不是合法的 DMN" ——
-     * 它完全可能是合法的 FEEL，只是本仓的 EL 不是 FEEL。
+     * 它完全可能是合法的 FEEL，只是本仓的 ZLang 表达式不是 FEEL。
      */
     private void guardAgainstFeel(WfDmnDecision decision) {
         WfDmnDecision.WfDmnTable table = decision.getTable();
@@ -482,12 +482,12 @@ public class WfDecisionService {
         if (feature != null) {
             throw new WfDefinitionException("决策 [" + decision.getKey() + "] 的 " + where
                     + " [" + expression + "] 用了 FEEL 的 " + feature + "。"
-                    + "DMN 规范里的条件写的是 FEEL，而本实现用的是 z-util 的 EL"
+                    + "DMN 规范里的条件写的是 FEEL，而本实现用的是 z-util-expr-zlang 的 ZLang 表达式"
                     + "（比较 / 逻辑 / 三目 / 括号 / 字符串字面量 / 方法调用），"
                     + "两者不是同一门语言。"
                     + "留着它的话，求值会失败或静默不命中 —— "
                     + "后者更糟：那条规则永远不成立，而表上完全看不出异常。"
-                    + "改写成 EL 写法即可（区间改写成两个比较、"
+                    + "改写成 ZLang 表达式写法即可（区间改写成两个比较、"
                     + "date() 改成流程变量或时间定时器算好的值）");
         }
     }
@@ -503,7 +503,7 @@ public class WfDecisionService {
         }
         String text = expression.trim();
         // 区间 [1..10]：要同时有 '[' 与 '..' 才是区间，
-        // 光有 '[' 更可能是数组下标（那在本仓 EL 里是支持的）
+        // 光有 '[' 更可能是数组下标（那在本仓 ZLang 表达式里是支持的）
         if (text.contains("[") && text.contains("..")) {
             return "区间表达式 [a..b]";
         }

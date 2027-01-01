@@ -40,7 +40,7 @@ public class WfFlow implements Serializable {
     /**
      * 条件表达式，支持两种写法：
      * <ul>
-     *   <li>裸 EL：{@code amount > 1000 && level >= 2}</li>
+     *   <li>裸 ZLang 表达式：{@code amount > 1000 && level >= 2}</li>
      *   <li>带壳：{@code ${amount > 1000}}</li>
      * </ul>
      * 由 {@link com.zifang.z.wf.core.engine.expression.WfExpressionEvaluator} 归一化后求值。

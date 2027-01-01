@@ -14,7 +14,7 @@ import java.util.Map;
  * <ul>
  *   <li>{@code userTask}：{@link #assignee} / {@link #candidateGroups} / {@link #candidateUsers} / {@link #formKey}</li>
  *   <li>{@code serviceTask}：{@link #delegateClass} 或 {@link #delegateExpression}</li>
- *   <li>{@code scriptTask}：{@link #script}（EL 表达式）</li>
+ *   <li>{@code scriptTask}：{@link #script}（ZLang 表达式）</li>
  *   <li>{@code receiveTask}：{@link #messageName}（关联外部消息）</li>
  *   <li>{@code exclusiveGateway} / {@link #inclusiveGateway}：默认流由连线的 {@code defaultFlow} 决定</li>
  * </ul>
@@ -65,7 +65,7 @@ public class WfNode implements Serializable {
     private String delegateClass;
 
     /**
-     * serviceTask：delegate Bean 的 EL 表达式。
+     * serviceTask：delegate Bean 的 ZLang 表达式。
      *
      * <p><b>与 {@link #delegateClass} 互斥</b>（Camunda 对
      * {@code camunda:class} / {@code camunda:expression} / {@code camunda:delegateExpression}
@@ -75,7 +75,7 @@ public class WfNode implements Serializable {
      */
     private String delegateExpression;
 
-    /** scriptTask：EL 表达式脚本。 */
+    /** scriptTask：ZLang 表达式脚本。 */
     private String script;
 
     /** receiveTask：关联的消息名（外部 trigger 时按此匹配）。 */
@@ -593,8 +593,8 @@ public class WfNode implements Serializable {
      * 于是流程定义里写 {@code zifang:assignee="${loopAssignee}"} 即可逐实例派不同人。
      *
      * <p>为什么不给 {@code ${approvers[loopCounter]}} 这种写法：
-     * 实测 z-util 的 EL <b>不支持变量下标</b>（{@code approvers[1]} 可以，
-     * {@code approvers[loopCounter]} 抛 ElException）。把索引求值挪到分叉时用
+     * 实测 ZLang 表达式 <b>不支持变量下标</b>（{@code approvers[1]} 可以，
+     * {@code approvers[loopCounter]} 抛 ZLangException）。把索引求值挪到分叉时用
      * Java 做掉，比在表达式引擎里补一个索引解析更可控。
      *
      * <p>与 {@link #loopCollection} 的差别只有一处：{@code collection} 还能通过
