@@ -134,7 +134,8 @@ spec:
           #   （2026-11-17 集群实测：引擎侧实例已在，z-lc 账上却是 FAILED）。
           #   :5 把该端点的 data 改成 {processInstanceId: ...}，与 z-camuda 同形状
           #   （z-wf 自己的前端 ProcessList 本来就按 result.processInstanceId 取值，一并修好）。
-          image: z-wf:5
+          # 2027-01-01 标准标签：z-wf:5 → z-wf:20270101-74f84f4（main HEAD 74f84f4，amd64 已灌节点）。
+          image: z-wf:20270101-74f84f4
           imagePullPolicy: Never
           ports:
             - name: http
