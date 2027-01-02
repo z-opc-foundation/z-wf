@@ -43,7 +43,7 @@
         <!-- 条件表达式求值与脚本任务：走 ZLang 表达式引擎，不依赖 javax.script / Nashorn（JDK8+ 已弃用） -->
         <dependency>
             <groupId>io.github.yuku123</groupId>
-            <artifactId>z-util-expr-zlang</artifactId>
+            <artifactId>z-util-expr</artifactId>
         </dependency>
 
         <!-- JDBC 持久化实现（DataSource 由业务方提供，本模块只依赖 javax.sql） -->

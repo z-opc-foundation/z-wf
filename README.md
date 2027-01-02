@@ -59,7 +59,7 @@
 |---|---|---|
 | 执行模型 | Camunda PVM | 自研 token 执行树（enter/leave 分离、fork/join） |
 | 持久化 | Camunda `ACT_*` 表 | 自有 `ZWF_*` 14 张表 + 乐观锁 CAS |
-| 条件求值 | ZLang 表达式 | `z-util-expr-zlang` + **未定义变量 fail-closed** |
+| 条件求值 | ZLang 表达式 | `z-util-expr` + **未定义变量 fail-closed** |
 | 流程定义 | Camunda BPMN 引擎 | 同一套 BPMN 语义，协议层与 `z-util-flow` 共用 |
 
 **升到 2.0.1 同时解决两件事**：
@@ -698,13 +698,13 @@ README 自守卫在 `z-wf-core/src/test/java/com/zifang/z/wf/core/ReadmeClaimsTe
 
 | 模块 | 自研依赖 |
 |---|---|
-| `z-wf-core` | `z-util-core`（Result/PageResult）、`z-util-flow`（协议层）、`z-util-parser-json`（JSON 定义解析）、`z-util-expr-zlang`（网关条件求值 + 形状引擎）、`z-util-db`（JDBC 支撑，optional） |
+| `z-wf-core` | `z-util-core`（Result/PageResult）、`z-util-flow`（协议层）、`z-util-parser-json`（JSON 定义解析）、`z-util-expr`（网关条件求值 + 形状引擎）、`z-util-db`（JDBC 支撑，optional） |
 | `z-wf-web` | `z-wf-core`、`z-util-core` |
 | `z-wf-starter` | `z-wf-web`、`z-config-spring-boot-starter`、`z-rpc-spring-boot-starter` |
 | `z-wf-admin` | `z-wf-starter`/`z-wf-web`/`z-wf-core`、`z-config`/`z-rpc` starter |
 
 **没有** fastjson / gson / dom4j / jdom / javax.el 这类替代品。
-JSON 走 `z-util-parser-json`，条件求值走 `z-util-expr-zlang`，BPMN 语义与 z-util-flow 共用。
+JSON 走 `z-util-parser-json`，条件求值走 `z-util-expr`，BPMN 语义与 z-util-flow 共用。
 
 ### 12.2 第三方依赖（仅平台职责）
 

@@ -44,7 +44,7 @@ import com.zifang.z.wf.core.persistence.WfPersistence;
  *
  * <p><b>只支持本仓 ZLang 表达式写得出来的表达式，不支持 FEEL。</b>DMN 规范里的条件
  * 写的是 FEEL（{@code [1..100] >}、{@code date("2024-01-01")}、{@code @"P1D"} 之类），
- * 而本仓用的是 `z-util-expr-zlang` 的 ZLang 表达式模式（比较 / 逻辑 / 三目 / 括号 / 字符串字面量 / 方法调用）。
+ * 而本仓用的是 `z-util-expr` 的 ZLang 表达式模式（比较 / 逻辑 / 三目 / 括号 / 字符串字面量 / 方法调用）。
  * 两者<b>不是同一门语言</b>：把 FEEL 表达式喂给 ZLang 表达式，多半会求不出值。
  * 所以部署期就把能识别的 FEEL 构造挡下来并说清原因 ——
  * 留在运行期的话，症状是「某条规则永远不命中」，而作者会以为是条件写错了。
@@ -482,7 +482,7 @@ public class WfDecisionService {
         if (feature != null) {
             throw new WfDefinitionException("决策 [" + decision.getKey() + "] 的 " + where
                     + " [" + expression + "] 用了 FEEL 的 " + feature + "。"
-                    + "DMN 规范里的条件写的是 FEEL，而本实现用的是 z-util-expr-zlang 的 ZLang 表达式"
+                    + "DMN 规范里的条件写的是 FEEL，而本实现用的是 z-util-expr 的 ZLang 表达式"
                     + "（比较 / 逻辑 / 三目 / 括号 / 字符串字面量 / 方法调用），"
                     + "两者不是同一门语言。"
                     + "留着它的话，求值会失败或静默不命中 —— "
