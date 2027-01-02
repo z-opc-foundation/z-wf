@@ -49,7 +49,7 @@
         <!-- JDBC 持久化实现（DataSource 由业务方提供，本模块只依赖 javax.sql） -->
         <dependency>
             <groupId>io.github.yuku123</groupId>
-            <artifactId>z-util-jdbc</artifactId>
+            <artifactId>z-util-db</artifactId>
             <optional>true</optional>
         </dependency>
 

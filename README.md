@@ -698,7 +698,7 @@ README 自守卫在 `z-wf-core/src/test/java/com/zifang/z/wf/core/ReadmeClaimsTe
 
 | 模块 | 自研依赖 |
 |---|---|
-| `z-wf-core` | `z-util-core`（Result/PageResult）、`z-util-flow`（协议层）、`z-util-parser-json`（JSON 定义解析）、`z-util-expr-zlang`（网关条件求值 + 形状引擎）、`z-util-jdbc`（JDBC 支撑，optional） |
+| `z-wf-core` | `z-util-core`（Result/PageResult）、`z-util-flow`（协议层）、`z-util-parser-json`（JSON 定义解析）、`z-util-expr-zlang`（网关条件求值 + 形状引擎）、`z-util-db`（JDBC 支撑，optional） |
 | `z-wf-web` | `z-wf-core`、`z-util-core` |
 | `z-wf-starter` | `z-wf-web`、`z-config-spring-boot-starter`、`z-rpc-spring-boot-starter` |
 | `z-wf-admin` | `z-wf-starter`/`z-wf-web`/`z-wf-core`、`z-config`/`z-rpc` starter |
@@ -709,7 +709,7 @@ JSON 走 `z-util-parser-json`，条件求值走 `z-util-expr-zlang`，BPMN 语�
 ### 12.2 第三方依赖（仅平台职责）
 
 Spring Boot（DI + 自动装配 + Web MVC）、Jackson（经 `z-util-core` 传递）、
-Log4j2（经 `z-util-core` 传递）、Druid（经 `z-util-jdbc` 传递）、
+Log4j2（经 `z-util-core` 传递）、Druid（经 `z-util-db` 传递）、
 MySQL 驱动 / H2（admin 运行时）、Knife4j（admin 的接口文档 UI）、
 swagger-annotations（web 层 `provided`，只取注解）。
 
@@ -727,7 +727,7 @@ classpath 上同时存在 `z-util-core 1.0.14` 与 `z-util-flow 1.0.18` —— �
 
 正确做法是在**本仓 `dependencyManagement`** 里把用到的 z-util 坐标逐个显式钉住
 （本仓的 dependencyManagement 优先级高于 import 的 BOM），**传递依赖也要钉**
-（dependencyManagement 对传递依赖同样生效，否则 z-util-jdbc / z-config / z-rpc
+（dependencyManagement 对传递依赖同样生效，否则 z-util-db / z-config / z-rpc
 拖进来的 z-util-aop、z-util-bc、z-util-expr-sql 会停在 1.0.14）。
 本仓已钉 10 个 z-util 坐标，全部解析到 1.2.23。
 
@@ -741,7 +741,7 @@ classpath 上同时存在 `z-util-core 1.0.14` 与 `z-util-flow 1.0.18` —— �
 
 实测（2026-10-20，`mvn -o dependency:tree` 全 reactor）：树里 18 个 z-util 坐标**全部解析到 1.2.23**，零混装。
 原先「钉不到」的两项 `z-util-dsl`、`z-util-proxy` 现在**根本不出现在树上** ——
-`z-util-jdbc` 1.2.6 不再拖这两个，那条发布缺口在本仓自动消失。
+`z-util-db` 1.2.6 不再拖这两个，那条发布缺口在本仓自动消失。
 
 ⚠ **升级前的数据面检查**：z-util 1.2.2 改的是枚举**序列化输出形态**，属行为变更 ——
 旧版本把枚举写成 `{"name":null,...}`，新版本读这种旧行会直接抛「Enum name not found in JSON」。

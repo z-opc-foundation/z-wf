@@ -123,7 +123,7 @@
             </dependency>
             <dependency>
                 <groupId>io.github.yuku123</groupId>
-                <artifactId>z-util-jdbc</artifactId>
+                <artifactId>z-util-db</artifactId>
                 <version>${z-util.version}</version>
             </dependency>
             <dependency>
@@ -133,10 +133,10 @@
             </dependency>
             <!-- 传递依赖也一起钉。
                  dependencyManagement 对传递依赖同样生效，而 fleet 1.0.1 把所有 z-util 坐标
-                 都管在 1.0.14 —— 不显式钉的话，z-util-jdbc / z-config / z-rpc 拖进来的
+                 都管在 1.0.14 —— 不显式钉的话，z-util-db / z-config / z-rpc 拖进来的
                  z-util-aop / bc / expr-sql 等会停在 1.0.14，同一个仓两个版本同时在 classpath 上。
                  已知钉不到的：z-util-dsl、z-util-proxy —— z-util 侧尚未发布这两个的 1.0.18，
-                 它们只出现在 z-util-jdbc（optional）分支下，详见 README 依赖审计一节。 -->
+                 它们只出现在 z-util-db（optional）分支下，详见 README 依赖审计一节。 -->
             <dependency>
                 <groupId>io.github.yuku123</groupId>
                 <artifactId>z-util-aop</artifactId>

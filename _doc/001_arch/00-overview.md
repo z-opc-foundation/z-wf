@@ -23,7 +23,7 @@ Central 上 `io.github.yuku123:z-wf` 的 1.0.4 / 1.0.5 / 1.0.6 属于**另一个
 
 **技术栈：** Java 17 + Spring Boot + MyBatis（JDBC 持久化）+ z-util 家族
 （`z-util-core` / `z-util-flow` / `z-util-parser-json` / `z-util-expr-zlang` /
-`z-util-jdbc`）+ Knife4j 接口文档 + React 19 / Vite 6 / antd 6 / LogicFlow 2（前端设计器）
+`z-util-db`）+ Knife4j 接口文档 + React 19 / Vite 6 / antd 6 / LogicFlow 2（前端设计器）
 
 ## 2. 模块架构
 
